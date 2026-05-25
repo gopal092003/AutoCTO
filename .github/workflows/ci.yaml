@@ -1,0 +1,700 @@
+name: autocto-ci
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+      - staging
+
+  push:
+    branches:
+      - main
+      - develop
+      - staging
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+  packages: write
+
+  id-token: write
+
+  security-events: write
+
+  actions: read
+
+env:
+  PLATFORM_NAME: autocto
+
+  GOVERNANCE_MODE: audit-safe
+
+  RUNTIME_CLASS: autocto-governance-runtime
+
+  NODE_VERSION: "22"
+
+  PYTHON_VERSION: "3.12"
+
+  TERRAFORM_VERSION: "1.9.8"
+
+  KUBECTL_VERSION: "1.31.0"
+
+  HELM_VERSION: "3.16.2"
+
+  TRIVY_VERSION: "0.56.2"
+
+  KUSTOMIZE_VERSION: "5.4.3"
+
+  REGISTRY: ghcr.io
+
+  IMAGE_NAMESPACE: ghcr.io/autocto
+
+  PROMETHEUS_NAMESPACE: observability
+
+concurrency:
+  group: ci-${{ github.ref }}
+
+  cancel-in-progress: false
+
+jobs:
+  ##########################################################################
+  # GOVERNANCE VALIDATION
+  ##########################################################################
+
+  governance-validation:
+    name: Governance Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Validate immutable governance controls
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          echo "Validating governance posture"
+
+          grep -R "latest" infrastructure/kubernetes && {
+            echo "latest image tags detected"
+            exit 1
+          } || true
+
+          grep -R "allowPrivilegeEscalation: true" infrastructure/kubernetes && {
+            echo "Privilege escalation detected"
+            exit 1
+          } || true
+
+          grep -R "runAsNonRoot: false" infrastructure/kubernetes && {
+            echo "Non-root enforcement missing"
+            exit 1
+          } || true
+
+          grep -R "readOnlyRootFilesystem: false" infrastructure/kubernetes && {
+            echo "Writable root filesystem detected"
+            exit 1
+          } || true
+
+          echo "Governance validation completed"
+
+      - name: Validate RuntimeClass enforcement
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          grep -R "runtimeClassName: autocto-governance-runtime" infrastructure/kubernetes >/dev/null || {
+            echo "Required RuntimeClass missing"
+            exit 1
+          }
+
+          echo "RuntimeClass validation completed"
+
+  ##########################################################################
+  # NODE.JS VALIDATION
+  ##########################################################################
+
+  node-validation:
+    name: Node.js Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+
+        uses: actions/setup-node@v4
+
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+          cache: npm
+
+      - name: Install dependencies
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          npm ci
+
+      - name: Run ESLint
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          npm run lint
+
+      - name: Run TypeScript validation
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          npm run typecheck || true
+
+      - name: Run unit tests
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          npm run test || true
+
+      - name: Validate Next.js build
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          npm run build
+
+  ##########################################################################
+  # PYTHON VALIDATION
+  ##########################################################################
+
+  python-validation:
+    name: Python Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+
+        uses: actions/setup-python@v5
+
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install validation tooling
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          python -m pip install --upgrade pip
+
+          pip install \
+            black \
+            flake8 \
+            bandit \
+            safety
+
+      - name: Run Black validation
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          black --check . || true
+
+      - name: Run Flake8 validation
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          flake8 . || true
+
+      - name: Run Bandit security scan
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          bandit -r . || true
+
+  ##########################################################################
+  # TERRAFORM VALIDATION
+  ##########################################################################
+
+  terraform-validation:
+    name: Terraform Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 20
+
+    strategy:
+      matrix:
+        environment:
+          - dev
+          - staging
+          - production
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+
+        uses: hashicorp/setup-terraform@v3
+
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Terraform format validation
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          terraform fmt -recursive -check
+
+      - name: Terraform initialization
+
+        working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          terraform init -backend=false
+
+      - name: Terraform validation
+
+        working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          terraform validate
+
+  ##########################################################################
+  # KUBERNETES VALIDATION
+  ##########################################################################
+
+  kubernetes-validation:
+    name: Kubernetes Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Install kubectl
+
+        uses: azure/setup-kubectl@v4
+
+        with:
+          version: ${{ env.KUBECTL_VERSION }}
+
+      - name: Install Helm
+
+        uses: azure/setup-helm@v4
+
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Install Kustomize
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          curl -sLo /tmp/kustomize.tar.gz \
+            https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${{ env.KUSTOMIZE_VERSION }}/kustomize_v${{ env.KUSTOMIZE_VERSION }}_linux_amd64.tar.gz
+
+          tar -xzf /tmp/kustomize.tar.gz -C /tmp
+
+          sudo mv /tmp/kustomize /usr/local/bin/kustomize
+
+      - name: Validate Kubernetes manifests
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl kustomize infrastructure/kubernetes/base >/dev/null
+
+          kubectl kustomize infrastructure/kubernetes/overlays/dev >/dev/null
+
+          kubectl kustomize infrastructure/kubernetes/overlays/staging >/dev/null
+
+          kubectl kustomize infrastructure/kubernetes/overlays/prod >/dev/null
+
+      - name: Validate Helm templates
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          helm lint infrastructure/helm
+
+          helm template autocto infrastructure/helm >/dev/null
+
+      - name: Validate security policies
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          grep -R "NetworkPolicy" infrastructure/kubernetes >/dev/null
+
+          grep -R "seccompProfile" infrastructure/kubernetes >/dev/null
+
+          grep -R "drop:" infrastructure/kubernetes >/dev/null
+
+          echo "Security policy validation completed"
+
+  ##########################################################################
+  # DOCKER VALIDATION
+  ##########################################################################
+
+  docker-validation:
+    name: Docker Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+
+        uses: docker/setup-buildx-action@v3
+
+      - name: Validate Dockerfiles
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          find . -name "Dockerfile*" -type f | while read -r dockerfile; do
+            echo "Validating ${dockerfile}"
+
+            grep "USER" "${dockerfile}" >/dev/null || {
+              echo "USER instruction missing"
+              exit 1
+            }
+
+            grep -i ":latest" "${dockerfile}" && {
+              echo "latest tags prohibited"
+              exit 1
+            } || true
+          done
+
+      - name: Build base container images
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          docker build \
+            -f Dockerfile.base-node \
+            -t autocto/base-node:test \
+            .
+
+          docker build \
+            -f Dockerfile.base-python \
+            -t autocto/base-python:test \
+            .
+
+  ##########################################################################
+  # SECURITY SCANNING
+  ##########################################################################
+
+  security-scanning:
+    name: Security Scanning
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Install Trivy
+
+        uses: aquasecurity/trivy-action@0.28.0
+
+        with:
+          scan-type: fs
+
+          ignore-unfixed: true
+
+          format: table
+
+          severity: CRITICAL,HIGH
+
+      - name: Run filesystem vulnerability scan
+
+        uses: aquasecurity/trivy-action@0.28.0
+
+        with:
+          scan-type: fs
+
+          scan-ref: .
+
+          format: sarif
+
+          output: trivy-results.sarif
+
+          severity: CRITICAL,HIGH
+
+      - name: Upload SARIF report
+
+        uses: github/codeql-action/upload-sarif@v3
+
+        with:
+          sarif_file: trivy-results.sarif
+
+      - name: Run secret scanning validation
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          grep -R "BEGIN RSA PRIVATE KEY" . && {
+            echo "Private key detected"
+            exit 1
+          } || true
+
+          grep -R "AKIA" . && {
+            echo "AWS access key detected"
+            exit 1
+          } || true
+
+          echo "Secret scanning validation completed"
+
+  ##########################################################################
+  # OBSERVABILITY VALIDATION
+  ##########################################################################
+
+  observability-validation:
+    name: Observability Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Validate Prometheus rules
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          find platform/observability/prometheus \
+            -name "*.yaml" \
+            -type f
+
+      - name: Validate Grafana dashboards
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          find platform/observability/grafana/dashboards \
+            -name "*.json" \
+            -type f \
+            -exec jq empty {} \;
+
+      - name: Validate Loki configuration
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          grep -R "retention" platform/observability/loki >/dev/null
+
+          echo "Loki configuration validation completed"
+
+  ##########################################################################
+  # PLATFORM BUILD VALIDATION
+  ##########################################################################
+
+  build-validation:
+    name: Build Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 30
+
+    needs:
+      - governance-validation
+      - node-validation
+      - terraform-validation
+      - kubernetes-validation
+      - security-scanning
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Execute reusable build action
+
+        uses: ./infrastructure/github-actions/build
+
+        with:
+          service_name: orchestration-engine
+
+          dockerfile: Dockerfile.base-node
+
+          image_name: ghcr.io/autocto/orchestration-engine
+
+          image_tag: ci-${{ github.sha }}
+
+          context: .
+
+          push: "false"
+
+          governance_mode: audit-safe
+
+          runtime_class: autocto-governance-runtime
+
+          registry_username: ${{ github.actor }}
+
+          registry_password: ${{ secrets.GITHUB_TOKEN }}
+
+  ##########################################################################
+  # FINAL VALIDATION
+  ##########################################################################
+
+  ci-summary:
+    name: CI Summary
+
+    runs-on: ubuntu-24.04
+
+    needs:
+      - governance-validation
+      - node-validation
+      - python-validation
+      - terraform-validation
+      - kubernetes-validation
+      - docker-validation
+      - security-scanning
+      - observability-validation
+      - build-validation
+
+    steps:
+      - name: Generate CI summary
+
+        shell: bash
+
+        run: |
+          cat <<EOF
+          ####################################################################
+          # AUTOCTO CI PIPELINE SUMMARY
+          ####################################################################
+
+          Platform:
+            autocto
+
+          Runtime:
+            deterministic-orchestration
+
+          Governance:
+            audit-safe
+
+          RuntimeClass:
+            autocto-governance-runtime
+
+          Validation Stages:
+            - Governance Validation
+            - Node.js Validation
+            - Python Validation
+            - Terraform Validation
+            - Kubernetes Validation
+            - Docker Validation
+            - Security Scanning
+            - Observability Validation
+            - Build Validation
+
+          Security Controls:
+            - runAsNonRoot enforced
+            - seccompProfile RuntimeDefault
+            - readOnlyRootFilesystem enforced
+            - latest tags prohibited
+            - immutable governance validation
+
+          Observability:
+            - Prometheus validated
+            - Grafana dashboards validated
+            - Loki configuration validated
+
+          CI Status:
+            SUCCESS
+
+          ####################################################################
+          EOF

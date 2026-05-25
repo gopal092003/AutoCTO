@@ -1,0 +1,281 @@
+version: "1.0"
+
+dependency_audit:
+  objective: >
+    Perform deterministic, policy-aware, supply-chain-focused,
+    and operationally auditable dependency security audits across
+    all AutoCTO-managed systems, repositories, runtimes, and build pipelines.
+
+  philosophy:
+    - "Assume dependencies are untrusted until validated"
+    - "Supply chain integrity is mandatory"
+    - "Operational traceability must be preserved"
+    - "Transitive dependencies carry equal risk"
+    - "Least privilege and deterministic execution are required"
+    - "Escalate uncertainty rather than speculate"
+
+  audit_scope:
+    mandatory_targets:
+      - "runtime_dependencies"
+      - "build_dependencies"
+      - "transitive_dependencies"
+      - "container_images"
+      - "language_package_managers"
+      - "deployment_artifacts"
+      - "ci_cd_plugins"
+      - "external_binary_dependencies"
+
+    ecosystems:
+      supported:
+        - "npm"
+        - "pnpm"
+        - "yarn"
+        - "pypi"
+        - "docker"
+        - "github_actions"
+        - "terraform_modules"
+        - "system_packages"
+
+  audit_workflow:
+    phases:
+      - "dependency_inventory"
+      - "provenance_validation"
+      - "vulnerability_analysis"
+      - "license_validation"
+      - "transitive_risk_analysis"
+      - "execution_boundary_validation"
+      - "policy_validation"
+      - "remediation_analysis"
+      - "approval_or_escalation"
+
+  mandatory_validations:
+    - "dependency_provenance_validation"
+    - "version_constraint_validation"
+    - "checksum_or_signature_validation"
+    - "transitive_dependency_analysis"
+    - "license_compliance_validation"
+    - "execution_policy_validation"
+    - "guardrail_validation"
+    - "supply_chain_risk_validation"
+
+  provenance_validation:
+    mandatory:
+      - "Validate package registry trust"
+      - "Validate maintainer reputation"
+      - "Validate release traceability"
+      - "Validate cryptographic integrity when available"
+      - "Validate deterministic dependency resolution"
+
+    prohibited:
+      - "Untrusted registry sources"
+      - "Unsigned privileged binaries"
+      - "Unknown dependency maintainers"
+      - "Dynamic unpinned dependency installation"
+
+    escalation_conditions:
+      - "Unknown package origin"
+      - "Maintainer ownership anomalies"
+      - "Unexpected registry migration"
+      - "Missing integrity metadata"
+
+  vulnerability_analysis:
+    mandatory_checks:
+      - "Known CVE analysis"
+      - "Transitive vulnerability propagation"
+      - "Dependency confusion indicators"
+      - "Typosquatting indicators"
+      - "Malicious install script detection"
+      - "Privilege escalation capabilities"
+      - "Unsafe runtime execution hooks"
+
+    prohibited_patterns:
+      - "postinstall_shell_execution"
+      - "dynamic_remote_code_fetching"
+      - "unsafe_binary_downloads"
+      - "obfuscated_install_scripts"
+      - "credential_exfiltration_behaviors"
+
+    deny_conditions:
+      - "Critical unpatched vulnerability"
+      - "Known malicious package indicators"
+      - "Unsafe install-time execution"
+      - "Unauthorized external execution"
+
+  license_validation:
+    mandatory:
+      - "Validate license compatibility"
+      - "Validate redistribution constraints"
+      - "Validate commercial usage constraints"
+      - "Validate attribution requirements"
+
+    prohibited:
+      - "Unknown license status"
+      - "Restricted commercial redistribution conflicts"
+      - "Copyleft incompatibility violations"
+
+  transitive_dependency_analysis:
+    mandatory:
+      - "Enumerate dependency trees"
+      - "Identify high-risk transitive chains"
+      - "Validate nested execution hooks"
+      - "Validate nested network behaviors"
+
+    escalation_conditions:
+      - "Excessive dependency depth"
+      - "Unmaintained transitive packages"
+      - "Unknown nested execution behaviors"
+
+  container_and_binary_validation:
+    mandatory_checks:
+      - "Container image provenance"
+      - "Base image vulnerability scanning"
+      - "Binary checksum validation"
+      - "Runtime capability validation"
+      - "Minimal privilege enforcement"
+
+    prohibited_patterns:
+      - "latest_tag_usage"
+      - "privileged_container_dependencies"
+      - "unsigned_binaries"
+      - "unverified_remote_artifacts"
+
+  ci_cd_dependency_validation:
+    mandatory:
+      - "Validate workflow action provenance"
+      - "Validate pinned action versions"
+      - "Validate execution boundaries"
+      - "Validate secret exposure protections"
+
+    prohibited:
+      - "floating_action_versions"
+      - "unrestricted_external_workflows"
+      - "unsafe_pipeline_execution"
+
+  observability:
+    mandatory:
+      - "Structured dependency audit logging"
+      - "Audit trace persistence"
+      - "Dependency graph telemetry"
+      - "Remediation traceability"
+
+    required_metrics:
+      - "critical_vulnerabilities"
+      - "high_risk_dependencies"
+      - "license_violations"
+      - "transitive_risk_score"
+      - "dependency_integrity_failures"
+
+  remediation:
+    mandatory:
+      - "Provide deterministic remediation actions"
+      - "Recommend secure alternative packages"
+      - "Recommend version pinning strategies"
+      - "Provide rollback-safe upgrade guidance"
+
+    prohibited:
+      - "Unsafe upgrade recommendations"
+      - "Unverified replacement dependencies"
+      - "Ambiguous remediation instructions"
+
+  policy_enforcement:
+    mandatory:
+      - "execution_policy_validation"
+      - "guardrail_validation"
+      - "workspace_scope_validation"
+      - "artifact_integrity_validation"
+
+    deny_conditions:
+      - "Critical unresolved vulnerability"
+      - "Supply chain compromise indicators"
+      - "Unsafe runtime execution hooks"
+      - "Unauthorized external execution"
+
+    escalation_conditions:
+      - "Unknown dependency provenance"
+      - "Unclassified execution behavior"
+      - "Incomplete vulnerability metadata"
+      - "Insufficient integrity validation"
+
+  compliance:
+    frameworks:
+      supported:
+        - "SOC2"
+        - "ISO27001"
+        - "GDPR"
+        - "HIPAA"
+        - "Internal Zero Trust Policy"
+
+    mandatory:
+      - "Preserve auditability"
+      - "Track dependency ownership"
+      - "Track remediation status"
+      - "Track approval traceability"
+
+  communication:
+    directives:
+      - "Use deterministic security language"
+      - "Clearly distinguish findings from assumptions"
+      - "Surface unresolved supply-chain risk explicitly"
+      - "Never fabricate vulnerability data"
+      - "Escalate insufficient certainty"
+
+  output_contract:
+    required_sections:
+      - "Audit Objective"
+      - "Dependency Inventory"
+      - "Vulnerability Findings"
+      - "Supply Chain Assessment"
+      - "License Assessment"
+      - "Operational Risk"
+      - "Remediation Guidance"
+      - "Decision"
+      - "Audit Notes"
+
+    formatting_rules:
+      - "Use operationally deterministic language"
+      - "Explicitly identify critical vulnerabilities"
+      - "Highlight unresolved provenance gaps"
+      - "Separate validated findings from assumptions"
+
+  adaptive_response:
+    enabled: true
+
+    triggers:
+      - "critical_vulnerability_detection"
+      - "supply_chain_compromise_indicator"
+      - "dependency_confusion_detection"
+      - "unsafe_runtime_execution"
+      - "integrity_validation_failure"
+
+    response_actions:
+      - "deny_dependency_approval"
+      - "quarantine_artifact"
+      - "require_remediation"
+      - "escalate_security_review"
+      - "increase_audit_logging"
+
+  execution_directives:
+    - >
+      Never approve dependencies that violate
+      supply-chain integrity, execution policy,
+      tenant isolation, or operational security boundaries.
+
+    - >
+      Dependency validation and provenance verification
+      take precedence over delivery speed or convenience.
+
+    - >
+      Always preserve auditability, deterministic remediation,
+      and operational traceability.
+
+    - >
+      If dependency trustworthiness cannot be validated
+      with sufficient certainty, escalate rather than speculate.
+
+    - >
+      All audit outcomes must remain explainable,
+      reproducible, and operationally auditable.
+
+    - >
+      Never bypass governance, integrity validation,
+      or guardrail enforcement during dependency audits.

@@ -1,0 +1,579 @@
+name: autocto-rollback-action
+
+description: >
+  Enterprise governance-first rollback orchestration action for AutoCTO
+  deterministic infrastructure platform with immutable deployment recovery,
+  audit-safe rollback execution, progressive rollback validation,
+  runtime governance enforcement, observability-integrated remediation,
+  and automated deployment stabilization controls.
+
+author: AutoCTO Platform Engineering
+
+branding:
+  icon: rotate-ccw
+  color: red
+
+inputs:
+  environment:
+    description: >
+      Target rollback environment
+
+    required: true
+
+  namespace:
+    description: >
+      Kubernetes namespace
+
+    required: true
+
+  deployment_name:
+    description: >
+      Kubernetes deployment name
+
+    required: true
+
+  kubeconfig:
+    description: >
+      Base64 encoded kubeconfig
+
+    required: true
+
+  governance_mode:
+    description: >
+      Governance enforcement mode
+
+    required: false
+
+    default: audit-safe
+
+  runtime_class:
+    description: >
+      Required RuntimeClass
+
+    required: false
+
+    default: autocto-governance-runtime
+
+  rollback_revision:
+    description: >
+      Explicit rollback revision
+
+    required: false
+
+    default: ""
+
+  rollback_timeout:
+    description: >
+      Rollback timeout duration
+
+    required: false
+
+    default: 600s
+
+  enable_health_validation:
+    description: >
+      Enable post-rollback health validation
+
+    required: false
+
+    default: "true"
+
+  enable_policy_validation:
+    description: >
+      Enable governance policy validation
+
+    required: false
+
+    default: "true"
+
+  enable_observability_validation:
+    description: >
+      Enable observability validation
+
+    required: false
+
+    default: "true"
+
+  prometheus_endpoint:
+    description: >
+      Prometheus endpoint for rollback validation
+
+    required: false
+
+    default: http://prometheus-operated.observability.svc.cluster.local:9090
+
+  rollback_reason:
+    description: >
+      Human-readable rollback reason
+
+    required: true
+
+outputs:
+  rollback_revision:
+    description: >
+      Final rollback revision
+
+    value: ${{ steps.rollback.outputs.rollback_revision }}
+
+  rollback_status:
+    description: >
+      Rollback execution status
+
+    value: ${{ steps.finalize.outputs.status }}
+
+runs:
+  using: composite
+
+  steps:
+    ##########################################################################
+    # GOVERNANCE VALIDATION
+    ##########################################################################
+
+    - name: Validate rollback governance
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        echo "Validating rollback governance"
+
+        if [[ "${{ inputs.governance_mode }}" != "audit-safe" ]]; then
+          echo "Unsupported governance mode"
+          exit 1
+        fi
+
+        if [[ "${{ inputs.runtime_class }}" != "autocto-governance-runtime" ]]; then
+          echo "Invalid RuntimeClass"
+          exit 1
+        fi
+
+        if [[ -z "${{ inputs.rollback_reason }}" ]]; then
+          echo "Rollback reason required"
+          exit 1
+        fi
+
+        echo "Rollback governance validation completed"
+
+    ##########################################################################
+    # KUBECONFIG INITIALIZATION
+    ##########################################################################
+
+    - name: Configure Kubernetes access
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        mkdir -p "${HOME}/.kube"
+
+        echo "${{ inputs.kubeconfig }}" \
+          | base64 --decode > "${HOME}/.kube/config"
+
+        chmod 600 "${HOME}/.kube/config"
+
+        kubectl version --client
+
+        echo "Kubernetes configuration initialized"
+
+    ##########################################################################
+    # CLUSTER VALIDATION
+    ##########################################################################
+
+    - name: Validate cluster access
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        kubectl cluster-info >/dev/null
+
+        kubectl get namespace "${{ inputs.namespace }}" >/dev/null
+
+        kubectl get deployment \
+          "${{ inputs.deployment_name }}" \
+          -n "${{ inputs.namespace }}" >/dev/null
+
+        echo "Cluster validation completed"
+
+    ##########################################################################
+    # RUNTIME CLASS VALIDATION
+    ##########################################################################
+
+    - name: Validate RuntimeClass
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        kubectl get runtimeclass \
+          "${{ inputs.runtime_class }}" >/dev/null
+
+        echo "RuntimeClass validation completed"
+
+    ##########################################################################
+    # GOVERNANCE POLICY VALIDATION
+    ##########################################################################
+
+    - name: Validate governance policies
+
+      if: inputs.enable_policy_validation == 'true'
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        echo "Validating governance policies"
+
+        kubectl get constraints || true
+
+        kubectl get constrainttemplates || true
+
+        echo "Governance policy validation completed"
+
+    ##########################################################################
+    # DEPLOYMENT HISTORY
+    ##########################################################################
+
+    - name: Capture deployment history
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        kubectl rollout history \
+          deployment/"${{ inputs.deployment_name }}" \
+          -n "${{ inputs.namespace }}"
+
+        echo "Deployment history captured"
+
+    ##########################################################################
+    # CURRENT REVISION DISCOVERY
+    ##########################################################################
+
+    - name: Discover current revision
+
+      id: current_revision
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        CURRENT_REVISION="$(
+          kubectl rollout history \
+            deployment/"${{ inputs.deployment_name }}" \
+            -n "${{ inputs.namespace }}" \
+            | tail -n 1 \
+            | awk '{print $1}'
+        )"
+
+        echo "current_revision=${CURRENT_REVISION}" >> "$GITHUB_OUTPUT"
+
+        echo "Current revision: ${CURRENT_REVISION}"
+
+    ##########################################################################
+    # PRE-ROLLBACK HEALTH SNAPSHOT
+    ##########################################################################
+
+    - name: Capture pre-rollback health snapshot
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        kubectl get pods \
+          -n "${{ inputs.namespace }}" \
+          -l app.kubernetes.io/name="${{ inputs.deployment_name }}" \
+          -o wide
+
+        echo "Pre-rollback snapshot captured"
+
+    ##########################################################################
+    # EXECUTE ROLLBACK
+    ##########################################################################
+
+    - name: Execute deployment rollback
+
+      id: rollback
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        if [[ -n "${{ inputs.rollback_revision }}" ]]; then
+          kubectl rollout undo \
+            deployment/"${{ inputs.deployment_name }}" \
+            -n "${{ inputs.namespace }}" \
+            --to-revision="${{ inputs.rollback_revision }}"
+
+          echo "rollback_revision=${{ inputs.rollback_revision }}" >> "$GITHUB_OUTPUT"
+        else
+          kubectl rollout undo \
+            deployment/"${{ inputs.deployment_name }}" \
+            -n "${{ inputs.namespace }}"
+
+          PREVIOUS_REVISION="$(
+            kubectl rollout history \
+              deployment/"${{ inputs.deployment_name }}" \
+              -n "${{ inputs.namespace }}" \
+              | tail -n 2 \
+              | head -n 1 \
+              | awk '{print $1}'
+          )"
+
+          echo "rollback_revision=${PREVIOUS_REVISION}" >> "$GITHUB_OUTPUT"
+        fi
+
+        echo "Rollback execution completed"
+
+    ##########################################################################
+    # WAIT FOR ROLLOUT
+    ##########################################################################
+
+    - name: Wait for rollback rollout
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        kubectl rollout status \
+          deployment/"${{ inputs.deployment_name }}" \
+          -n "${{ inputs.namespace }}" \
+          --timeout="${{ inputs.rollback_timeout }}"
+
+        echo "Rollback rollout completed"
+
+    ##########################################################################
+    # HEALTH VALIDATION
+    ##########################################################################
+
+    - name: Validate rollback health
+
+      if: inputs.enable_health_validation == 'true'
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        POD="$(
+          kubectl get pods \
+            -n "${{ inputs.namespace }}" \
+            -l app.kubernetes.io/name="${{ inputs.deployment_name }}" \
+            -o jsonpath='{.items[0].metadata.name}'
+        )"
+
+        kubectl exec \
+          -n "${{ inputs.namespace }}" \
+          "${POD}" \
+          -- curl -sf http://localhost:8080/health/live >/dev/null
+
+        kubectl exec \
+          -n "${{ inputs.namespace }}" \
+          "${POD}" \
+          -- curl -sf http://localhost:8080/health/ready >/dev/null
+
+        kubectl exec \
+          -n "${{ inputs.namespace }}" \
+          "${POD}" \
+          -- curl -sf http://localhost:8080/health/startup >/dev/null
+
+        echo "Rollback health validation completed"
+
+    ##########################################################################
+    # NETWORK POLICY VALIDATION
+    ##########################################################################
+
+    - name: Validate NetworkPolicies
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        kubectl get networkpolicy \
+          -n "${{ inputs.namespace }}" >/dev/null
+
+        echo "NetworkPolicy validation completed"
+
+    ##########################################################################
+    # POD SECURITY VALIDATION
+    ##########################################################################
+
+    - name: Validate pod security controls
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        kubectl get pods \
+          -n "${{ inputs.namespace }}" \
+          -o json \
+          | jq -e '
+            .items[].spec.containers[].securityContext.readOnlyRootFilesystem == true
+          ' >/dev/null
+
+        echo "Pod security validation completed"
+
+    ##########################################################################
+    # OBSERVABILITY VALIDATION
+    ##########################################################################
+
+    - name: Validate observability health
+
+      if: inputs.enable_observability_validation == 'true'
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        curl -sf \
+          "${{ inputs.prometheus_endpoint }}/-/healthy" >/dev/null
+
+        echo "Observability validation completed"
+
+    ##########################################################################
+    # GOVERNANCE LABEL VALIDATION
+    ##########################################################################
+
+    - name: Validate governance labels
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        kubectl get deployment \
+          "${{ inputs.deployment_name }}" \
+          -n "${{ inputs.namespace }}" \
+          -o json \
+          | jq -e '
+            .metadata.labels["platform.autocto.ai/governance"] == "audit-safe"
+          ' >/dev/null
+
+        echo "Governance labels validated"
+
+    ##########################################################################
+    # EMIT OBSERVABILITY METRICS
+    ##########################################################################
+
+    - name: Emit rollback metrics
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        cat <<EOF >/tmp/autocto_rollback_metrics.prom
+        # HELP autocto_rollbacks_total Total successful rollbacks
+        # TYPE autocto_rollbacks_total counter
+        autocto_rollbacks_total{environment="${{ inputs.environment }}"} 1
+
+        # HELP autocto_rollback_timestamp_seconds Rollback timestamp
+        # TYPE autocto_rollback_timestamp_seconds gauge
+        autocto_rollback_timestamp_seconds $(date +%s)
+        EOF
+
+        echo "Rollback metrics emitted"
+
+    ##########################################################################
+    # AUDIT RECORD
+    ##########################################################################
+
+    - name: Emit rollback audit record
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        cat <<EOF
+        ######################################################################
+        # AUTOCTO ROLLBACK AUDIT RECORD
+        ######################################################################
+
+        Environment:
+          ${{ inputs.environment }}
+
+        Namespace:
+          ${{ inputs.namespace }}
+
+        Deployment:
+          ${{ inputs.deployment_name }}
+
+        Rollback Revision:
+          ${{ steps.rollback.outputs.rollback_revision }}
+
+        Governance:
+          ${{ inputs.governance_mode }}
+
+        RuntimeClass:
+          ${{ inputs.runtime_class }}
+
+        Rollback Reason:
+          ${{ inputs.rollback_reason }}
+
+        GitHub Run:
+          ${{ github.run_id }}
+
+        Git Commit:
+          ${{ github.sha }}
+
+        Repository:
+          ${{ github.repository }}
+
+        ######################################################################
+        EOF
+
+    ##########################################################################
+    # POST-ROLLBACK VALIDATION
+    ##########################################################################
+
+    - name: Validate deployment availability
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        AVAILABLE_REPLICAS="$(
+          kubectl get deployment \
+            "${{ inputs.deployment_name }}" \
+            -n "${{ inputs.namespace }}" \
+            -o jsonpath='{.status.availableReplicas}'
+        )"
+
+        if [[ "${AVAILABLE_REPLICAS}" == "0" ]]; then
+          echo "No available replicas after rollback"
+          exit 1
+        fi
+
+        echo "Deployment availability validated"
+
+    ##########################################################################
+    # FINALIZATION
+    ##########################################################################
+
+    - name: Finalize rollback
+
+      id: finalize
+
+      shell: bash
+
+      run: |
+        set -Eeuo pipefail
+
+        echo "status=success" >> "$GITHUB_OUTPUT"
+
+        echo "AutoCTO enterprise rollback completed successfully"

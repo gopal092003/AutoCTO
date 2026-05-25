@@ -1,0 +1,454 @@
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: orchestration-events
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: messaging
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: orchestration-events
+
+  partitions: 24
+  replicas: 3
+
+  config:
+    cleanup.policy: delete
+
+    retention.ms: 604800000
+    retention.bytes: 107374182400
+
+    segment.bytes: 1073741824
+
+    min.insync.replicas: 2
+
+    compression.type: zstd
+
+    message.timestamp.type: CreateTime
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: workflow-events
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: workflow-engine
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: workflow-events
+
+  partitions: 48
+  replicas: 3
+
+  config:
+    cleanup.policy: delete
+
+    retention.ms: 1209600000
+    retention.bytes: 214748364800
+
+    segment.bytes: 1073741824
+
+    min.insync.replicas: 2
+
+    compression.type: zstd
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: audit-events
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: audit-service
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    compliance.autocto.ai/classification: immutable-audit
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: audit-events
+
+  partitions: 24
+  replicas: 3
+
+  config:
+    cleanup.policy: delete
+
+    retention.ms: 31536000000
+
+    retention.bytes: -1
+
+    segment.bytes: 1073741824
+
+    min.insync.replicas: 2
+
+    compression.type: zstd
+
+    message.timestamp.type: CreateTime
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: security-events
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: security-service
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    compliance.autocto.ai/classification: security-critical
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: security-events
+
+  partitions: 24
+  replicas: 3
+
+  config:
+    cleanup.policy: delete
+
+    retention.ms: 15552000000
+
+    retention.bytes: -1
+
+    segment.bytes: 1073741824
+
+    min.insync.replicas: 2
+
+    compression.type: zstd
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: sandbox-events
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: sandbox-runtime
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: sandbox-events
+
+  partitions: 32
+  replicas: 3
+
+  config:
+    cleanup.policy: delete
+
+    retention.ms: 2592000000
+    retention.bytes: 214748364800
+
+    segment.bytes: 1073741824
+
+    min.insync.replicas: 2
+
+    compression.type: zstd
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: ai-router-events
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: ai-router
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    ai.autocto.ai/provider-routing: enabled
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: ai-router-events
+
+  partitions: 48
+  replicas: 3
+
+  config:
+    cleanup.policy: delete
+
+    retention.ms: 1209600000
+    retention.bytes: 107374182400
+
+    segment.bytes: 1073741824
+
+    min.insync.replicas: 2
+
+    compression.type: zstd
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: deployment-events
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: deployment-service
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    deployment.autocto.ai/cicd-events: enabled
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: deployment-events
+
+  partitions: 24
+  replicas: 3
+
+  config:
+    cleanup.policy: delete
+
+    retention.ms: 2592000000
+    retention.bytes: 107374182400
+
+    segment.bytes: 1073741824
+
+    min.insync.replicas: 2
+
+    compression.type: zstd
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: cost-events
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: cost-service
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    finops.autocto.ai/tracking: enabled
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: cost-events
+
+  partitions: 12
+  replicas: 3
+
+  config:
+    cleanup.policy: delete
+
+    retention.ms: 7776000000
+    retention.bytes: 53687091200
+
+    segment.bytes: 536870912
+
+    min.insync.replicas: 2
+
+    compression.type: zstd
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: observability-events
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: observability
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    observability.autocto.ai/telemetry-stream: enabled
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: observability-events
+
+  partitions: 32
+  replicas: 3
+
+  config:
+    cleanup.policy: delete
+
+    retention.ms: 604800000
+    retention.bytes: 214748364800
+
+    segment.bytes: 1073741824
+
+    min.insync.replicas: 2
+
+    compression.type: zstd
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: notification-events
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: notification-service
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: notification-events
+
+  partitions: 12
+  replicas: 3
+
+  config:
+    cleanup.policy: delete
+
+    retention.ms: 1209600000
+    retention.bytes: 53687091200
+
+    segment.bytes: 536870912
+
+    min.insync.replicas: 2
+
+    compression.type: zstd
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: compliance-events
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: compliance-service
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    compliance.autocto.ai/enforced: "true"
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: compliance-events
+
+  partitions: 24
+  replicas: 3
+
+  config:
+    cleanup.policy: delete
+
+    retention.ms: 31536000000
+
+    retention.bytes: -1
+
+    segment.bytes: 1073741824
+
+    min.insync.replicas: 2
+
+    compression.type: zstd
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: dead-letter-queue
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: platform-resiliency
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    resiliency.autocto.ai/dlq: enabled
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: dead-letter-queue
+
+  partitions: 12
+  replicas: 3
+
+  config:
+    cleanup.policy: delete
+
+    retention.ms: 2592000000
+
+    retention.bytes: 107374182400
+
+    segment.bytes: 536870912
+
+    min.insync.replicas: 2
+
+    compression.type: zstd

@@ -1,0 +1,345 @@
+[project]
+name = "autocto-api-gateway"
+
+version = "0.1.0"
+
+description = "AutoCTO API Gateway built with FastAPI, async orchestration, authentication, telemetry, workflow routing, and AI agent execution"
+
+readme = "README.md"
+
+requires-python = ">=3.12"
+
+license = { text = "UNLICENSED" }
+
+authors = [
+  {
+    name = "Gopal Gupta",
+    email = "gopal@autocto.dev"
+  }
+]
+
+keywords = [
+  "autocto",
+  "fastapi",
+  "gateway",
+  "ai",
+  "agents",
+  "workflow",
+  "automation",
+  "orchestration"
+]
+
+classifiers = [
+  "Development Status :: 3 - Alpha",
+
+  "Framework :: FastAPI",
+
+  "Programming Language :: Python :: 3",
+
+  "Programming Language :: Python :: 3.12",
+
+  "License :: Other/Proprietary License",
+
+  "Operating System :: OS Independent",
+
+  "Typing :: Typed"
+]
+
+dependencies = [
+  # =======================================================
+  # Web Framework
+  # =======================================================
+  "fastapi>=0.115.0",
+
+  "uvicorn[standard]>=0.35.0",
+
+  "starlette>=0.46.2",
+
+  # =======================================================
+  # Validation / Settings
+  # =======================================================
+  "pydantic>=2.11.0",
+
+  "pydantic-settings>=2.9.1",
+
+  "python-dotenv>=1.1.0",
+
+  # =======================================================
+  # Authentication / Security
+  # =======================================================
+  "pyjwt>=2.10.1",
+
+  "passlib[bcrypt]>=1.7.4",
+
+  "cryptography>=44.0.2",
+
+  # =======================================================
+  # Database
+  # =======================================================
+  "sqlalchemy>=2.0.40",
+
+  "asyncpg>=0.30.0",
+
+  "psycopg[binary]>=3.2.6",
+
+  "alembic>=1.15.2",
+
+  # =======================================================
+  # Cache / Queue
+  # =======================================================
+  "redis[hiredis]>=6.0.0",
+
+  "aio-pika>=9.5.5",
+
+  # =======================================================
+  # HTTP Clients
+  # =======================================================
+  "httpx>=0.28.1",
+
+  "aiohttp>=3.11.18",
+
+  # =======================================================
+  # AI Providers
+  # =======================================================
+  "openai>=1.75.0",
+
+  "anthropic>=0.50.0",
+
+  "google-generativeai>=0.8.5",
+
+  # =======================================================
+  # Observability
+  # =======================================================
+  "structlog>=25.3.0",
+
+  "prometheus-client>=0.21.1",
+
+  "opentelemetry-api>=1.32.1",
+
+  "opentelemetry-sdk>=1.32.1",
+
+  "opentelemetry-exporter-otlp>=1.32.1",
+
+  "sentry-sdk[fastapi]>=2.26.1",
+
+  # =======================================================
+  # Utilities
+  # =======================================================
+  "tenacity>=9.1.2",
+
+  "orjson>=3.10.16",
+
+  "python-multipart>=0.0.20",
+
+  "ujson>=5.10.0",
+
+  "pendulum>=3.0.0",
+
+  "rich>=14.0.0",
+
+  # =======================================================
+  # Realtime / WebSocket
+  # =======================================================
+  "websockets>=15.0.1",
+
+  # =======================================================
+  # Workflow / Async Execution
+  # =======================================================
+  "celery>=5.5.1",
+
+  "dramatiq>=1.17.1"
+]
+
+[project.optional-dependencies]
+
+dev = [
+  # =======================================================
+  # Linting
+  # =======================================================
+  "ruff>=0.11.6",
+
+  "black>=25.1.0",
+
+  "isort>=6.0.1",
+
+  "mypy>=1.15.0",
+
+  # =======================================================
+  # Testing
+  # =======================================================
+  "pytest>=8.3.5",
+
+  "pytest-asyncio>=0.26.0",
+
+  "pytest-cov>=6.1.1",
+
+  "pytest-mock>=3.14.0",
+
+  "faker>=37.1.0",
+
+  # =======================================================
+  # Type Stubs
+  # =======================================================
+  "types-redis",
+
+  "types-passlib",
+
+  "types-pyjwt"
+]
+
+docs = [
+  "mkdocs>=1.6.1",
+
+  "mkdocs-material>=9.6.12"
+]
+
+[project.urls]
+Homepage = "https://github.com/gopal092003/autocto"
+
+Repository = "https://github.com/gopal092003/autocto"
+
+Documentation = "https://docs.autocto.dev"
+
+Issues = "https://github.com/gopal092003/autocto/issues"
+
+[build-system]
+requires = [
+  "hatchling"
+]
+
+build-backend = "hatchling.build"
+
+# =========================================================
+# Hatch
+# =========================================================
+
+[tool.hatch.build.targets.wheel]
+packages = [
+  "src/autocto_api_gateway"
+]
+
+# =========================================================
+# Ruff
+# =========================================================
+
+[tool.ruff]
+line-length = 88
+
+target-version = "py312"
+
+exclude = [
+  ".git",
+  ".venv",
+  "dist",
+  "build",
+  "__pycache__"
+]
+
+[tool.ruff.lint]
+select = [
+  "E",
+  "F",
+  "I",
+  "UP",
+  "B",
+  "ASYNC",
+  "C4"
+]
+
+ignore = [
+  "E501"
+]
+
+# =========================================================
+# Black
+# =========================================================
+
+[tool.black]
+line-length = 88
+
+target-version = [
+  "py312"
+]
+
+# =========================================================
+# isort
+# =========================================================
+
+[tool.isort]
+profile = "black"
+
+line_length = 88
+
+# =========================================================
+# Mypy
+# =========================================================
+
+[tool.mypy]
+python_version = "3.12"
+
+strict = true
+
+warn_return_any = true
+
+warn_unused_configs = true
+
+disallow_untyped_defs = true
+
+plugins = [
+  "pydantic.mypy"
+]
+
+# =========================================================
+# Pytest
+# =========================================================
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
+testpaths = [
+  "tests"
+]
+
+python_files = [
+  "test_*.py"
+]
+
+addopts = """
+--strict-markers
+--strict-config
+--cov=src
+--cov-report=term-missing
+"""
+
+# =========================================================
+# Coverage
+# =========================================================
+
+[tool.coverage.run]
+branch = true
+
+source = [
+  "src"
+]
+
+[tool.coverage.report]
+show_missing = true
+
+skip_covered = false
+
+precision = 2
+
+# =========================================================
+# Environment Variables
+# =========================================================
+
+[tool.autocto]
+app_name = "autocto-api-gateway"
+
+environment = "development"
+
+log_level = "INFO"
+
+host = "0.0.0.0"
+
+port = 8000

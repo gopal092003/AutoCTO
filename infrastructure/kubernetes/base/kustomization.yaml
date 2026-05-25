@@ -1,0 +1,79 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: autocto
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secret.yaml
+  - serviceaccount.yaml
+  - rbac.yaml
+  - networkpolicy.yaml
+  - pvc.yaml
+  - deployment-api.yaml
+  - deployment-web.yaml
+  - deployment-worker.yaml
+  - deployment-terminal.yaml
+  - service-api.yaml
+  - service-web.yaml
+  - service-worker.yaml
+  - service-terminal.yaml
+  - ingress.yaml
+  - hpa.yaml
+  - pdb.yaml
+  - servicemonitor.yaml
+
+commonLabels:
+  app.kubernetes.io/part-of: deterministic-orchestration
+  app.kubernetes.io/managed-by: kustomize
+  platform.autocto.ai/runtime: deterministic-orchestration
+  platform.autocto.ai/governance: audit-safe
+
+commonAnnotations:
+  platform.autocto.ai/owner: platform-engineering
+  platform.autocto.ai/compliance: governance-safe
+  platform.autocto.ai/observability: enabled
+
+images:
+  - name: autocto-api
+    newName: ghcr.io/autocto/api
+    newTag: latest
+
+  - name: autocto-web
+    newName: ghcr.io/autocto/web
+    newTag: latest
+
+  - name: autocto-worker
+    newName: ghcr.io/autocto/worker
+    newTag: latest
+
+  - name: autocto-terminal
+    newName: ghcr.io/autocto/terminal
+    newTag: latest
+
+configMapGenerator:
+  - name: autocto-runtime-generated
+    behavior: merge
+
+    literals:
+      - RUNTIME_MODE=deterministic-sequential
+      - GOVERNANCE_MODE=audit-safe
+      - ENABLE_RUNTIME_VALIDATION=true
+      - ENABLE_DEPLOYMENT_GUARDRAILS=true
+
+generatorOptions:
+  disableNameSuffixHash: false
+
+replicas:
+  - name: autocto-api
+    count: 3
+
+  - name: autocto-web
+    count: 2
+
+  - name: autocto-worker
+    count: 4
+
+  - name: autocto-terminal
+    count: 2

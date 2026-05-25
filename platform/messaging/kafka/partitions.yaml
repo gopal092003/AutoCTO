@@ -1,0 +1,335 @@
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaRebalance
+metadata:
+  name: autocto-partition-rebalance
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: partition-management
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  goals:
+    - RackAwareGoal
+    - ReplicaCapacityGoal
+    - DiskCapacityGoal
+    - NetworkInboundCapacityGoal
+    - NetworkOutboundCapacityGoal
+    - CpuCapacityGoal
+    - ReplicaDistributionGoal
+    - DiskUsageDistributionGoal
+    - NetworkInboundUsageDistributionGoal
+    - NetworkOutboundUsageDistributionGoal
+    - CpuUsageDistributionGoal
+    - TopicReplicaDistributionGoal
+    - LeaderReplicaDistributionGoal
+    - LeaderBytesInDistributionGoal
+    - PreferredLeaderElectionGoal
+
+  skipHardGoalCheck: false
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: orchestration-events-partition-policy
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: partition-policy
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    strimzi.io/cluster: autocto-kafka
+
+    kafka.autocto.ai/topic-class: orchestration-critical
+
+spec:
+  topicName: orchestration-events
+
+  partitions: 48
+  replicas: 3
+
+  config:
+    min.insync.replicas: 2
+
+    cleanup.policy: delete
+
+    retention.ms: 604800000
+
+    segment.bytes: 1073741824
+
+    compression.type: zstd
+
+    message.timestamp.type: CreateTime
+
+    unclean.leader.election.enable: "false"
+
+    leader.replication.throttled.replicas: ""
+
+    follower.replication.throttled.replicas: ""
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: workflow-events-partition-policy
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: partition-policy
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    strimzi.io/cluster: autocto-kafka
+
+    kafka.autocto.ai/topic-class: workflow-critical
+
+spec:
+  topicName: workflow-events
+
+  partitions: 96
+  replicas: 3
+
+  config:
+    min.insync.replicas: 2
+
+    cleanup.policy: delete
+
+    retention.ms: 1209600000
+
+    segment.bytes: 1073741824
+
+    compression.type: zstd
+
+    max.message.bytes: 10485760
+
+    unclean.leader.election.enable: "false"
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: audit-events-partition-policy
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: partition-policy
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    compliance.autocto.ai/classification: immutable-audit
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: audit-events
+
+  partitions: 36
+  replicas: 3
+
+  config:
+    min.insync.replicas: 2
+
+    cleanup.policy: delete
+
+    retention.ms: 31536000000
+
+    retention.bytes: -1
+
+    segment.bytes: 1073741824
+
+    compression.type: zstd
+
+    unclean.leader.election.enable: "false"
+
+    message.timestamp.type: CreateTime
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: ai-router-events-partition-policy
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: partition-policy
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    ai.autocto.ai/provider-routing: enabled
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: ai-router-events
+
+  partitions: 96
+  replicas: 3
+
+  config:
+    min.insync.replicas: 2
+
+    cleanup.policy: delete
+
+    retention.ms: 1209600000
+
+    segment.bytes: 1073741824
+
+    compression.type: zstd
+
+    max.message.bytes: 15728640
+
+    unclean.leader.election.enable: "false"
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: observability-events-partition-policy
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: partition-policy
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    observability.autocto.ai/high-throughput: enabled
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: observability-events
+
+  partitions: 128
+  replicas: 3
+
+  config:
+    min.insync.replicas: 2
+
+    cleanup.policy: delete
+
+    retention.ms: 604800000
+
+    retention.bytes: 214748364800
+
+    segment.bytes: 1073741824
+
+    compression.type: zstd
+
+    max.message.bytes: 5242880
+
+    unclean.leader.election.enable: "false"
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: dead-letter-queue-partition-policy
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: resiliency
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    resiliency.autocto.ai/dlq: enabled
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: dead-letter-queue
+
+  partitions: 24
+  replicas: 3
+
+  config:
+    min.insync.replicas: 2
+
+    cleanup.policy: delete
+
+    retention.ms: 2592000000
+
+    retention.bytes: 107374182400
+
+    segment.bytes: 536870912
+
+    compression.type: zstd
+
+    max.message.bytes: 10485760
+
+    unclean.leader.election.enable: "false"
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: compliance-events-partition-policy
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/component: compliance-service
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    compliance.autocto.ai/enforced: "true"
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  topicName: compliance-events
+
+  partitions: 48
+  replicas: 3
+
+  config:
+    min.insync.replicas: 2
+
+    cleanup.policy: delete
+
+    retention.ms: 31536000000
+
+    retention.bytes: -1
+
+    segment.bytes: 1073741824
+
+    compression.type: zstd
+
+    unclean.leader.election.enable: "false"
+
+    message.timestamp.type: CreateTime

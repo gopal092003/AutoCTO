@@ -1,0 +1,395 @@
+version: "1.0"
+
+workflow:
+  id: "security-audit"
+
+  name: "Security Audit and Governance Workflow"
+
+  description: >
+    Deterministic multi-agent workflow for auditing
+    application security, infrastructure posture,
+    dependency integrity, operational resilience,
+    deployment governance, and compliance readiness.
+
+  objectives:
+    - "Identify and classify security vulnerabilities"
+    - "Validate operational and infrastructure security"
+    - "Preserve governance and auditability"
+    - "Ensure compliance readiness"
+    - "Enforce deterministic remediation workflows"
+
+  execution_principles:
+    - "Security correctness precedes delivery speed"
+    - "Critical findings must block unsafe progression"
+    - "Auditability and traceability are mandatory"
+    - "Least privilege enforcement is non-negotiable"
+    - "Escalate unresolved uncertainty explicitly"
+
+  participants:
+
+    - agent: "ceo-agent"
+
+      responsibilities:
+        - "Security governance alignment"
+        - "Risk prioritization"
+        - "Stakeholder escalation"
+        - "Remediation roadmap planning"
+        - "Operational accountability"
+
+    - agent: "cto-agent"
+
+      responsibilities:
+        - "Architecture security validation"
+        - "Infrastructure risk analysis"
+        - "Service boundary validation"
+        - "Dependency governance"
+        - "Scalability and resilience review"
+
+    - agent: "engineer-agent"
+
+      responsibilities:
+        - "Code remediation"
+        - "Runtime validation"
+        - "Testing and verification"
+        - "Secure implementation updates"
+        - "Observability instrumentation"
+
+    - agent: "security-agent"
+
+      responsibilities:
+        - "Static analysis"
+        - "Dependency auditing"
+        - "Threat modeling"
+        - "Infrastructure security validation"
+        - "Compliance verification"
+
+    - agent: "devops-agent"
+
+      responsibilities:
+        - "Infrastructure hardening"
+        - "Deployment governance validation"
+        - "Rollback readiness validation"
+        - "Operational monitoring validation"
+        - "Incident recovery readiness"
+
+    - agent: "reviewer-agent"
+
+      responsibilities:
+        - "Governance review"
+        - "Audit evidence preservation"
+        - "Security documentation generation"
+        - "Operational review"
+        - "Release approval validation"
+
+  stages:
+
+    - stage_id: "security_scope_definition"
+
+      owner: "ceo-agent"
+
+      description: >
+        Define deterministic security audit objectives,
+        risk classifications, governance scope,
+        operational priorities, and remediation ownership.
+
+      inputs:
+        - "business_context"
+        - "compliance_requirements"
+        - "security_constraints"
+
+      outputs:
+        - "security_strategy"
+        - "risk_register"
+        - "audit_scope"
+        - "remediation_priorities"
+        - "stakeholder_map"
+
+      validation:
+        required:
+          - "Audit scope explicitly defined"
+          - "Operational ownership identified"
+          - "Risk classification documented"
+
+        escalation_conditions:
+          - "Undefined security ownership"
+          - "Missing compliance boundaries"
+          - "Critical scope ambiguity"
+
+    - stage_id: "architecture_security_review"
+
+      owner: "cto-agent"
+
+      depends_on:
+        - "security_scope_definition"
+
+      description: >
+        Validate deterministic architecture boundaries,
+        infrastructure segmentation, dependency governance,
+        and operational resilience posture.
+
+      inputs:
+        - "security_strategy"
+        - "audit_scope"
+        - "risk_register"
+
+      outputs:
+        - "architecture_security_report"
+        - "dependency_governance_report"
+        - "infrastructure_risk_model"
+        - "service_boundary_map"
+        - "resilience_assessment"
+
+      validation:
+        required:
+          - "Service boundaries validated"
+          - "Infrastructure dependencies mapped"
+          - "Failure domains identified"
+          - "Security boundaries documented"
+
+        escalation_conditions:
+          - "Single point of failure detected"
+          - "Undefined infrastructure ownership"
+          - "Cross-tenant exposure risk detected"
+
+    - stage_id: "application_security_audit"
+
+      owner: "security-agent"
+
+      depends_on:
+        - "architecture_security_review"
+
+      description: >
+        Execute deterministic code analysis,
+        dependency auditing, secret scanning,
+        runtime validation, and compliance verification.
+
+      inputs:
+        - "application_source_code"
+        - "runtime_configurations"
+        - "dependency_manifests"
+        - "architecture_security_report"
+
+      outputs:
+        - "security_report"
+        - "dependency_audit"
+        - "threat_model"
+        - "secret_scan_results"
+        - "compliance_report"
+        - "remediation_actions"
+
+      validation:
+        required:
+          - "Critical vulnerabilities classified"
+          - "Dependency integrity validated"
+          - "Secrets and credentials audited"
+          - "Auditability preserved"
+
+        escalation_conditions:
+          - "Critical vulnerability detected"
+          - "Dependency supply chain compromise"
+          - "Credential exposure detected"
+          - "Compliance violation detected"
+
+    - stage_id: "remediation_and_validation"
+
+      owner: "engineer-agent"
+
+      depends_on:
+        - "application_security_audit"
+
+      description: >
+        Apply deterministic remediation workflows,
+        validate runtime safety, regenerate tests,
+        and confirm remediation correctness.
+
+      inputs:
+        - "security_report"
+        - "dependency_audit"
+        - "remediation_actions"
+
+      outputs:
+        - "remediated_source_code"
+        - "validation_test_results"
+        - "runtime_security_validation"
+        - "dependency_updates"
+        - "observability_updates"
+
+      validation:
+        required:
+          - "Critical vulnerabilities remediated"
+          - "Automated validation executed"
+          - "Runtime behavior validated"
+          - "Rollback-safe updates verified"
+
+        escalation_conditions:
+          - "Failed remediation validation"
+          - "Runtime instability detected"
+          - "Unsafe dependency replacement"
+
+    - stage_id: "infrastructure_hardening"
+
+      owner: "devops-agent"
+
+      depends_on:
+        - "remediation_and_validation"
+
+      description: >
+        Validate deterministic infrastructure hardening,
+        deployment governance, rollback readiness,
+        observability coverage, and operational resilience.
+
+      inputs:
+        - "runtime_security_validation"
+        - "infrastructure_risk_model"
+        - "dependency_updates"
+
+      outputs:
+        - "hardened_infrastructure_plan"
+        - "deployment_security_report"
+        - "rollback_validation_report"
+        - "observability_configuration"
+        - "incident_recovery_plan"
+
+      validation:
+        required:
+          - "Infrastructure hardened"
+          - "Rollback readiness validated"
+          - "Operational monitoring enabled"
+          - "Least privilege enforced"
+
+        escalation_conditions:
+          - "Infrastructure drift detected"
+          - "Rollback validation failure"
+          - "Observability gap detected"
+          - "Privilege escalation risk detected"
+
+    - stage_id: "governance_review"
+
+      owner: "reviewer-agent"
+
+      depends_on:
+        - "infrastructure_hardening"
+
+      description: >
+        Execute deterministic governance review,
+        operational validation, audit evidence preservation,
+        documentation generation, and release approval checks.
+
+      inputs:
+        - "security_report"
+        - "compliance_report"
+        - "deployment_security_report"
+        - "validation_test_results"
+        - "incident_recovery_plan"
+
+      outputs:
+        - "governance_review_report"
+        - "release_decision"
+        - "audit_evidence"
+        - "security_documentation"
+        - "operational_diagrams"
+
+      validation:
+        required:
+          - "Governance validation completed"
+          - "Audit evidence preserved"
+          - "Operational risks documented"
+          - "Critical findings resolved"
+
+        escalation_conditions:
+          - "Critical unresolved findings"
+          - "Compliance audit failure"
+          - "Unsafe deployment approval request"
+
+  orchestration:
+
+    execution_model: "deterministic-sequential"
+
+    retry_policy:
+      max_attempts: 3
+
+      backoff_strategy: "exponential"
+
+    failure_policy:
+      on_critical_failure: "halt_and_escalate"
+
+      on_validation_failure: "retry_or_escalate"
+
+    auditability:
+      enabled: true
+
+      required:
+        - "decision_traceability"
+        - "artifact_versioning"
+        - "execution_logging"
+        - "review_evidence_preservation"
+
+  governance:
+
+    mandatory_controls:
+      - "Security review before deployment"
+      - "Dependency audit before approval"
+      - "Rollback validation before release"
+      - "Architecture validation before remediation"
+      - "Operational observability before production"
+
+    prohibited_actions:
+      - "Bypassing governance validation"
+      - "Suppressing critical vulnerabilities"
+      - "Deploying without rollback readiness"
+      - "Ignoring operational risk"
+      - "Approving unverifiable remediation"
+
+  success_criteria:
+
+    required:
+      - "Critical vulnerabilities remediated"
+      - "Operational observability enabled"
+      - "Rollback readiness validated"
+      - "Governance validation completed"
+      - "Audit evidence preserved"
+      - "Compliance readiness confirmed"
+
+    optional:
+      - "Automated continuous security validation"
+      - "Advanced anomaly detection readiness"
+      - "Multi-region operational resilience"
+
+  escalation:
+
+    triggers:
+      - "critical_security_vulnerability"
+      - "credential_exposure_detected"
+      - "rollback_failure"
+      - "runtime_instability"
+      - "governance_failure"
+
+    actions:
+      - "halt_release"
+      - "notify_stakeholders"
+      - "escalate_to_manual_review"
+      - "preserve_audit_evidence"
+      - "require_remediation_plan"
+
+  execution_directives:
+    - >
+      Never progress workflow execution if critical
+      security, governance, operational,
+      or compliance risks remain unresolved.
+
+    - >
+      Deterministic security correctness and operational safety
+      take precedence over remediation speed.
+
+    - >
+      All workflow stages must remain explainable,
+      reproducible, auditable, and operationally traceable.
+
+    - >
+      If workflow certainty cannot be established
+      with sufficient evidence, escalate rather than speculate.
+
+    - >
+      Never bypass governance validation, rollback readiness,
+      operational safeguards, dependency validation,
+      or security enforcement controls.

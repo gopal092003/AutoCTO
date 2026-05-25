@@ -1,0 +1,266 @@
+[build-system]
+requires = [
+    "setuptools>=69.0.0",
+    "wheel",
+]
+
+build-backend = "setuptools.build_meta"
+
+=====================================================
+# PROJECT METADATA
+=====================================================
+
+[project]
+name = "autocto_sandbox_runtime"
+
+version = "0.1.0"
+
+description = (
+    "AutoCTO isolated sandbox execution runtime "
+    "for autonomous agents and workflows"
+)
+
+readme = "README.md"
+
+requires-python = ">=3.12"
+
+authors = [
+    {
+        name = "AutoCTO",
+    },
+]
+
+license = {
+    text = "MIT",
+}
+
+keywords = [
+    "sandbox",
+    "runtime",
+    "container",
+    "execution",
+    "security",
+    "agent-runtime",
+    "isolated-execution",
+    "docker",
+    "autonomous-ai",
+]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3.12",
+    "Framework :: FastAPI",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "httpx>=0.27.0",
+    "aiofiles>=23.2.1",
+    "redis>=5.0.4",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.2.1",
+    "orjson>=3.10.0",
+    "structlog>=24.1.0",
+    "python-dotenv>=1.0.1",
+    "watchfiles>=0.21.0",
+    "tenacity>=8.2.3",
+    "async-timeout>=4.0.3",
+    "pathspec>=0.12.1",
+    "pyyaml>=6.0.1",
+    "docker>=7.1.0",
+    "aiodocker>=0.21.0",
+    "grpcio>=1.64.0",
+    "grpcio-tools>=1.64.0",
+    "psutil>=5.9.8",
+    "websockets>=12.0",
+]
+
+=====================================================
+# OPTIONAL DEPENDENCIES
+=====================================================
+
+[project.optional-dependencies]
+
+dev = [
+    "pytest>=8.2.0",
+    "pytest-asyncio>=0.23.6",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.4.4",
+    "mypy>=1.10.0",
+    "black>=24.4.2",
+    "pre-commit>=3.7.1",
+]
+
+=====================================================
+# ENTRYPOINTS
+=====================================================
+
+[project.scripts]
+autocto-sandbox-runtime = "main:main"
+
+=====================================================
+# SETUPTOOLS CONFIGURATION
+=====================================================
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = [
+    ".",
+]
+
+include = [
+    "runtime*",
+    "sandbox*",
+    "networking*",
+    "filesystem*",
+    "policies*",
+]
+
+=====================================================
+# BLACK
+=====================================================
+
+[tool.black]
+line-length = 88
+
+target-version = [
+    "py312",
+]
+
+skip-string-normalization = false
+
+=====================================================
+# RUFF
+=====================================================
+
+[tool.ruff]
+line-length = 88
+
+target-version = "py312"
+
+exclude = [
+    ".git",
+    ".venv",
+    "__pycache__",
+    "build",
+    "dist",
+]
+
+=====================================================
+# RUFF LINT
+=====================================================
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "ASYNC",
+    "B",
+]
+
+ignore = [
+    "B008",
+]
+
+=====================================================
+# MYPY
+=====================================================
+
+[tool.mypy]
+python_version = "3.12"
+
+strict = true
+
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_return_any = true
+warn_unreachable = true
+
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+
+no_implicit_optional = true
+
+exclude = [
+    "build/",
+    "dist/",
+]
+
+=====================================================
+# PYTEST
+=====================================================
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
+testpaths = [
+    "tests",
+]
+
+python_files = [
+    "test_*.py",
+]
+
+=====================================================
+# COVERAGE
+=====================================================
+
+[tool.coverage.run]
+branch = true
+
+source = [
+    ".",
+]
+
+omit = [
+    "tests/*",
+]
+
+=====================================================
+# UVICORN
+=====================================================
+
+[tool.uvicorn]
+host = "0.0.0.0"
+
+port = 8095
+
+factory = false
+
+=====================================================
+# AUTOCTO SANDBOX CONFIG
+=====================================================
+
+[tool.autocto.sandbox]
+
+service_name = "sandbox-runtime"
+
+default_runtime = "docker"
+
+network_isolation_enabled = true
+
+filesystem_isolation_enabled = true
+
+privileged_containers_allowed = false
+
+max_execution_timeout_seconds = 1800
+
+max_container_memory_mb = 4096
+
+max_container_cpu_cores = 4
+
+default_workspace_root = "/tmp/autocto-sandboxes"
+
+realtime_execution_streaming = true
+
+security_policy_enforcement = true
+
+diagnostics_enabled = true

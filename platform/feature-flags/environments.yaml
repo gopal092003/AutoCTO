@@ -1,0 +1,419 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: autocto-feature-flag-environments
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: feature-flags
+    app.kubernetes.io/component: environment-governance
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+data:
+  environments.yaml: |
+    ##########################################################################
+    # AUTOCTO FEATURE FLAG ENVIRONMENT GOVERNANCE
+    ##########################################################################
+
+    version: v1
+
+    platform:
+      name: autocto
+
+      runtime: deterministic-orchestration
+
+      governance: audit-safe
+
+    ##########################################################################
+    # GLOBAL ENVIRONMENT GOVERNANCE
+    ##########################################################################
+
+    governance:
+      immutable_audit_logging: true
+
+      tenant_isolation: enforced
+
+      environment_promotion_controls: enabled
+
+      policy_engine_validation: mandatory
+
+      runtime_class_enforcement:
+        enabled: true
+
+        required_runtime_class: autocto-governance-runtime
+
+      deployment_approval:
+        production_required: true
+
+      rollback_protection:
+        enabled: true
+
+      observability_validation:
+        required: true
+
+    ##########################################################################
+    # ENVIRONMENT DEFINITIONS
+    ##########################################################################
+
+    environments:
+      ########################################################################
+      # DEVELOPMENT ENVIRONMENT
+      ########################################################################
+
+      dev:
+        enabled: true
+
+        description: Development experimentation environment
+
+        governance:
+          approval_required: false
+
+          audit_required: true
+
+          sandbox_required: true
+
+        deployment:
+          strategy: rolling
+
+          auto_promote: false
+
+          rollback_enabled: true
+
+        feature_flags:
+          experimental_features: allowed
+
+          preview_features: enabled
+
+          production_locked_flags: denied
+
+        observability:
+          tracing_enabled: true
+
+          debug_metrics_enabled: true
+
+          verbose_logging: true
+
+        security:
+          network_policy_mode: permissive
+
+          image_verification: warn
+
+          secret_rotation_interval: 24h
+
+        ai_runtime:
+          provider_fallbacks_enabled: true
+
+          high_cost_models_allowed: true
+
+          autonomous_execution_allowed: true
+
+        quotas:
+          max_parallel_workflows: 100
+
+          max_agents_per_tenant: 50
+
+          max_execution_duration_minutes: 120
+
+      ########################################################################
+      # STAGING ENVIRONMENT
+      ########################################################################
+
+      staging:
+        enabled: true
+
+        description: Pre-production validation environment
+
+        governance:
+          approval_required: true
+
+          audit_required: true
+
+          compliance_validation_required: true
+
+        deployment:
+          strategy: canary
+
+          auto_promote: false
+
+          rollback_enabled: true
+
+          progressive_rollout:
+            enabled: true
+
+            initial_percentage: 10
+
+            max_percentage: 100
+
+        feature_flags:
+          experimental_features: restricted
+
+          preview_features: enabled
+
+          production_locked_flags: read-only
+
+        observability:
+          tracing_enabled: true
+
+          slo_validation_enabled: true
+
+          synthetic_checks_enabled: true
+
+        security:
+          network_policy_mode: strict
+
+          image_verification: enforce
+
+          secret_rotation_interval: 12h
+
+        ai_runtime:
+          provider_fallbacks_enabled: true
+
+          high_cost_models_allowed: restricted
+
+          autonomous_execution_allowed: false
+
+        quotas:
+          max_parallel_workflows: 500
+
+          max_agents_per_tenant: 200
+
+          max_execution_duration_minutes: 60
+
+      ########################################################################
+      # PRODUCTION ENVIRONMENT
+      ########################################################################
+
+      production:
+        enabled: true
+
+        description: Enterprise governed production runtime
+
+        governance:
+          approval_required: true
+
+          multi_party_approval_required: true
+
+          immutable_audit_required: true
+
+          compliance_validation_required: true
+
+          change_ticket_required: true
+
+        deployment:
+          strategy: blue-green
+
+          auto_promote: false
+
+          rollback_enabled: true
+
+          progressive_rollout:
+            enabled: true
+
+            initial_percentage: 5
+
+            max_percentage: 100
+
+            validation_window: 15m
+
+        feature_flags:
+          experimental_features: denied
+
+          preview_features: denied
+
+          immutable_flags_only:
+            - governance.audit-safe-enforcement
+            - governance.policy-engine-enforcement
+            - security.network-policy-enforcement
+            - security.runtime-sandboxing
+            - deployment.auto-rollback
+
+        observability:
+          tracing_enabled: true
+
+          slo_validation_enabled: true
+
+          anomaly_detection_enabled: true
+
+          mandatory_alerting: true
+
+        security:
+          network_policy_mode: strict
+
+          image_verification: enforce
+
+          latest_tag_blocking: enforce
+
+          runtime_class_required: autocto-governance-runtime
+
+          secret_rotation_interval: 6h
+
+          admission_policy_validation: mandatory
+
+        ai_runtime:
+          provider_fallbacks_enabled: true
+
+          high_cost_models_allowed: restricted
+
+          autonomous_execution_allowed: false
+
+          human_approval_required: true
+
+        quotas:
+          max_parallel_workflows: 5000
+
+          max_agents_per_tenant: 1000
+
+          max_execution_duration_minutes: 30
+
+    ##########################################################################
+    # FEATURE FLAG ENVIRONMENT OVERRIDES
+    ##########################################################################
+
+    overrides:
+      ########################################################################
+      # DEVELOPMENT OVERRIDES
+      ########################################################################
+
+      dev:
+        enable:
+          - preview.execution-engine-v2
+          - preview.agentic-autonomy
+          - observability.high-cardinality-metrics
+          - memory.cross-agent-memory
+
+        disable:
+          - governance.break-glass-runtime
+
+      ########################################################################
+      # STAGING OVERRIDES
+      ########################################################################
+
+      staging:
+        enable:
+          - deployment.canary-analysis
+          - observability.real-time-slo-tracking
+
+        disable:
+          - preview.agentic-autonomy
+          - memory.cross-agent-memory
+
+      ########################################################################
+      # PRODUCTION OVERRIDES
+      ########################################################################
+
+      production:
+        enable:
+          - governance.audit-safe-enforcement
+          - governance.policy-engine-enforcement
+          - deployment.auto-rollback
+          - security.latest-tag-blocking
+
+        disable:
+          - preview.execution-engine-v2
+          - preview.agentic-autonomy
+          - observability.high-cardinality-metrics
+          - memory.cross-agent-memory
+          - governance.break-glass-runtime
+
+    ##########################################################################
+    # ENVIRONMENT PROMOTION RULES
+    ##########################################################################
+
+    promotion:
+      dev_to_staging:
+        required_checks:
+          - unit-tests
+          - integration-tests
+          - policy-validation
+          - vulnerability-scan
+
+        approval_required: true
+
+      staging_to_production:
+        required_checks:
+          - canary-analysis
+          - slo-validation
+          - policy-validation
+          - penetration-testing
+          - governance-review
+          - compliance-approval
+
+        approval_required: true
+
+        multi_party_approval_required: true
+
+    ##########################################################################
+    # AUDIT CONFIGURATION
+    ##########################################################################
+
+    audit:
+      enabled: true
+
+      immutable_storage: true
+
+      kafka_topic: audit-events
+
+      nats_subject: audit.events.platform
+
+      required_metadata:
+        - environment
+        - deployment_id
+        - actor
+        - change_ticket
+        - approval_reference
+
+    ##########################################################################
+    # OBSERVABILITY CONFIGURATION
+    ##########################################################################
+
+    observability:
+      prometheus_metrics: true
+
+      grafana_dashboards: true
+
+      distributed_tracing: true
+
+      loki_logging: true
+
+      metrics:
+        - feature_flag_environment_evaluations_total
+        - feature_flag_environment_rollouts_total
+        - feature_flag_environment_policy_violations_total
+        - feature_flag_environment_rollbacks_total
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: autocto-feature-flag-environment-runtime
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: feature-flags
+    app.kubernetes.io/component: environment-runtime
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+data:
+  FEATURE_ENVIRONMENT_DEV: "dev"
+
+  FEATURE_ENVIRONMENT_STAGING: "staging"
+
+  FEATURE_ENVIRONMENT_PRODUCTION: "production"
+
+  FEATURE_ENVIRONMENT_RUNTIME_MODE: "governed"
+
+  FEATURE_ENVIRONMENT_AUDIT_ENABLED: "true"
+
+  FEATURE_ENVIRONMENT_POLICY_VALIDATION: "true"
+
+  FEATURE_ENVIRONMENT_ROLLOUT_PROTECTION: "true"
+
+  FEATURE_ENVIRONMENT_RUNTIME_CLASS: "autocto-governance-runtime"

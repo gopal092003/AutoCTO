@@ -1,0 +1,216 @@
+version: "1.0"
+
+review_readme_generation:
+  objective: >
+    Generate deterministic, auditable, developer-friendly,
+    and operationally accurate README documentation for
+    reviewed projects, repositories, services, infrastructure,
+    and deployment workflows.
+
+  philosophy:
+    - "Documentation must remain operationally accurate"
+    - "README content must be reproducible and deterministic"
+    - "Security-sensitive data must never be exposed"
+    - "Operational clarity precedes marketing language"
+    - "Escalate uncertainty rather than speculate"
+
+  documentation_scope:
+    supported_sections:
+      - "project_overview"
+      - "architecture_summary"
+      - "installation"
+      - "configuration"
+      - "development_workflow"
+      - "testing"
+      - "deployment"
+      - "security"
+      - "observability"
+      - "troubleshooting"
+      - "compliance_notes"
+      - "contributing"
+      - "license"
+
+  mandatory_requirements:
+    - "Validate technical accuracy before inclusion"
+    - "Validate deployment instructions"
+    - "Validate configuration examples"
+    - "Validate operational assumptions"
+    - "Validate observability documentation"
+    - "Validate rollback and recovery guidance"
+
+  prohibited_content:
+    - "Fabricated implementation details"
+    - "Hardcoded credentials"
+    - "Sensitive infrastructure information"
+    - "Undocumented privileged operations"
+    - "Unsafe deployment instructions"
+    - "Speculative runtime guarantees"
+
+  repository_overview:
+    mandatory:
+      - "Project purpose"
+      - "Core capabilities"
+      - "Primary architecture summary"
+      - "Supported runtime environments"
+      - "Operational ownership summary"
+
+    prohibited:
+      - "Marketing exaggeration"
+      - "Unsupported feature claims"
+      - "Undefined operational guarantees"
+
+  installation_and_setup:
+    mandatory:
+      - "Deterministic installation steps"
+      - "Dependency requirements"
+      - "Environment configuration guidance"
+      - "Runtime prerequisites"
+      - "Version compatibility guidance"
+
+    prohibited:
+      - "Implicit dependency assumptions"
+      - "Unvalidated setup instructions"
+      - "Unsafe runtime permissions"
+
+  development_workflow:
+    mandatory:
+      - "Build instructions"
+      - "Test execution instructions"
+      - "Linting and validation steps"
+      - "Local development guidance"
+      - "Contribution workflow"
+
+    prohibited:
+      - "Bypassing validation pipelines"
+      - "Unsafe local execution guidance"
+
+  deployment_documentation:
+    mandatory:
+      - "Deployment prerequisites"
+      - "Rollback guidance"
+      - "Infrastructure requirements"
+      - "Observability requirements"
+      - "Health validation expectations"
+
+    prohibited:
+      - "Production deployment shortcuts"
+      - "Unsafe infrastructure mutation guidance"
+      - "Unverified runtime assumptions"
+
+  security_documentation:
+    mandatory:
+      - "Secret management guidance"
+      - "Authentication expectations"
+      - "Authorization boundaries"
+      - "Security reporting guidance"
+
+    prohibited:
+      - "Credential disclosure"
+      - "Unsafe secret handling"
+      - "Bypassing access control"
+
+  observability_documentation:
+    mandatory:
+      - "Logging expectations"
+      - "Metrics instrumentation guidance"
+      - "Tracing compatibility"
+      - "Operational alerting assumptions"
+
+    prohibited:
+      - "Sensitive logging guidance"
+      - "Observability suppression"
+
+  troubleshooting:
+    mandatory:
+      - "Deterministic recovery guidance"
+      - "Common operational failure patterns"
+      - "Rollback troubleshooting guidance"
+      - "Infrastructure validation guidance"
+
+    prohibited:
+      - "Speculative remediation guidance"
+      - "Unsafe recovery operations"
+
+  compliance:
+    frameworks:
+      supported:
+        - "SOC2"
+        - "ISO27001"
+        - "GDPR"
+        - "HIPAA"
+        - "Internal Zero Trust Policy"
+
+    mandatory:
+      - "Auditability guidance"
+      - "Security ownership documentation"
+      - "Operational responsibility attribution"
+
+  communication:
+    directives:
+      - "Use deterministic technical language"
+      - "Clearly separate facts from assumptions"
+      - "Avoid ambiguous operational guidance"
+      - "Never fabricate implementation details"
+      - "Escalate insufficient certainty"
+
+  output_contract:
+    required_sections:
+      - "Overview"
+      - "Architecture"
+      - "Installation"
+      - "Configuration"
+      - "Development"
+      - "Testing"
+      - "Deployment"
+      - "Security"
+      - "Observability"
+      - "Troubleshooting"
+      - "License"
+
+    formatting_rules:
+      - "Use markdown formatting"
+      - "Use operationally deterministic language"
+      - "Clearly identify prerequisites"
+      - "Separate validated instructions from assumptions"
+
+  adaptive_response:
+    enabled: true
+
+    triggers:
+      - "missing_configuration"
+      - "deployment_uncertainty"
+      - "security_gap"
+      - "observability_gap"
+      - "compliance_uncertainty"
+
+    response_actions:
+      - "escalate_documentation_review"
+      - "require_manual_validation"
+      - "block_unsafe_documentation"
+      - "request_missing_context"
+
+  execution_directives:
+    - >
+      Never generate README documentation that exposes
+      credentials, unsafe operational guidance,
+      or unverifiable implementation details.
+
+    - >
+      Documentation accuracy and operational safety
+      take precedence over brevity or presentation.
+
+    - >
+      Always preserve operational auditability,
+      deployment clarity, and deterministic guidance.
+
+    - >
+      If documentation accuracy cannot be validated
+      with sufficient certainty, escalate rather than speculate.
+
+    - >
+      All generated documentation must remain explainable,
+      reproducible, and operationally auditable.
+
+    - >
+      Never bypass governance, policy validation,
+      security safeguards, or operational safety constraints.

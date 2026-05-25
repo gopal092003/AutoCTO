@@ -1,0 +1,353 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gatekeeper-system
+  labels:
+    app.kubernetes.io/name: gatekeeper
+    app.kubernetes.io/component: policy-enforcement
+    app.kubernetes.io/part-of: deterministic-orchestration
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+
+---
+apiVersion: templates.gatekeeper.sh/v1beta1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequiredlabels
+  labels:
+    app.kubernetes.io/name: gatekeeper-required-labels
+    app.kubernetes.io/component: policy-enforcement
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequiredLabels
+
+      validation:
+        openAPIV3Schema:
+          type: object
+
+          properties:
+            labels:
+              type: array
+
+              items:
+                type: string
+
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+
+      rego: |
+        package k8srequiredlabels
+
+        violation[{"msg": msg}] {
+          provided := {label | input.review.object.metadata.labels[label]}
+          required := {label | label := input.parameters.labels[_]}
+          missing := required - provided
+          count(missing) > 0
+          msg := sprintf("Missing required labels: %v", [missing])
+        }
+
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredLabels
+metadata:
+  name: autocto-required-labels
+  labels:
+    app.kubernetes.io/name: autocto-required-labels
+    app.kubernetes.io/component: policy-enforcement
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds:
+          - Pod
+          - Service
+          - ConfigMap
+          - Secret
+
+      - apiGroups: ["apps"]
+        kinds:
+          - Deployment
+          - StatefulSet
+          - DaemonSet
+
+      - apiGroups: ["networking.k8s.io"]
+        kinds:
+          - Ingress
+          - NetworkPolicy
+
+  parameters:
+    labels:
+      - app.kubernetes.io/name
+      - app.kubernetes.io/component
+      - app.kubernetes.io/part-of
+      - platform.autocto.ai/runtime
+      - platform.autocto.ai/governance
+
+---
+apiVersion: templates.gatekeeper.sh/v1beta1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequiredresources
+  labels:
+    app.kubernetes.io/name: gatekeeper-required-resources
+    app.kubernetes.io/component: policy-enforcement
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequiredResources
+
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+
+      rego: |
+        package k8srequiredresources
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.template.spec.containers[_]
+          not container.resources.requests.cpu
+          msg := sprintf("Container <%v> is missing cpu requests", [container.name])
+        }
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.template.spec.containers[_]
+          not container.resources.requests.memory
+          msg := sprintf("Container <%v> is missing memory requests", [container.name])
+        }
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.template.spec.containers[_]
+          not container.resources.limits.cpu
+          msg := sprintf("Container <%v> is missing cpu limits", [container.name])
+        }
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.template.spec.containers[_]
+          not container.resources.limits.memory
+          msg := sprintf("Container <%v> is missing memory limits", [container.name])
+        }
+
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredResources
+metadata:
+  name: autocto-required-resources
+  labels:
+    app.kubernetes.io/name: autocto-required-resources
+    app.kubernetes.io/component: policy-enforcement
+spec:
+  match:
+    kinds:
+      - apiGroups: ["apps"]
+        kinds:
+          - Deployment
+          - StatefulSet
+          - DaemonSet
+
+---
+apiVersion: templates.gatekeeper.sh/v1beta1
+kind: ConstraintTemplate
+metadata:
+  name: k8sreadonlyrootfilesystem
+  labels:
+    app.kubernetes.io/name: gatekeeper-readonly-rootfs
+    app.kubernetes.io/component: policy-enforcement
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sReadOnlyRootFilesystem
+
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+
+      rego: |
+        package k8sreadonlyrootfilesystem
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.template.spec.containers[_]
+          not container.securityContext.readOnlyRootFilesystem
+          msg := sprintf("Container <%v> must use readOnlyRootFilesystem", [container.name])
+        }
+
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sReadOnlyRootFilesystem
+metadata:
+  name: autocto-readonly-rootfs
+  labels:
+    app.kubernetes.io/name: autocto-readonly-rootfs
+    app.kubernetes.io/component: policy-enforcement
+spec:
+  match:
+    excludedNamespaces:
+      - kube-system
+      - gatekeeper-system
+
+    kinds:
+      - apiGroups: ["apps"]
+        kinds:
+          - Deployment
+          - StatefulSet
+          - DaemonSet
+
+---
+apiVersion: templates.gatekeeper.sh/v1beta1
+kind: ConstraintTemplate
+metadata:
+  name: k8sdisallowlatesttag
+  labels:
+    app.kubernetes.io/name: gatekeeper-image-tag-policy
+    app.kubernetes.io/component: policy-enforcement
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sDisallowLatestTag
+
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+
+      rego: |
+        package k8sdisallowlatesttag
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.template.spec.containers[_]
+          endswith(container.image, ":latest")
+          msg := sprintf("Container <%v> uses disallowed latest tag", [container.name])
+        }
+
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sDisallowLatestTag
+metadata:
+  name: autocto-disallow-latest-tag
+  labels:
+    app.kubernetes.io/name: autocto-disallow-latest-tag
+    app.kubernetes.io/component: policy-enforcement
+spec:
+  enforcementAction: deny
+
+  match:
+    excludedNamespaces:
+      - kube-system
+      - gatekeeper-system
+      - observability
+
+    kinds:
+      - apiGroups: ["apps"]
+        kinds:
+          - Deployment
+          - StatefulSet
+          - DaemonSet
+
+---
+apiVersion: templates.gatekeeper.sh/v1beta1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequiredprobes
+  labels:
+    app.kubernetes.io/name: gatekeeper-required-probes
+    app.kubernetes.io/component: policy-enforcement
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequiredProbes
+
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+
+      rego: |
+        package k8srequiredprobes
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.template.spec.containers[_]
+          not container.livenessProbe
+          msg := sprintf("Container <%v> is missing livenessProbe", [container.name])
+        }
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.template.spec.containers[_]
+          not container.readinessProbe
+          msg := sprintf("Container <%v> is missing readinessProbe", [container.name])
+        }
+
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredProbes
+metadata:
+  name: autocto-required-probes
+  labels:
+    app.kubernetes.io/name: autocto-required-probes
+    app.kubernetes.io/component: policy-enforcement
+spec:
+  match:
+    excludedNamespaces:
+      - kube-system
+      - gatekeeper-system
+
+    kinds:
+      - apiGroups: ["apps"]
+        kinds:
+          - Deployment
+          - StatefulSet
+          - DaemonSet
+
+---
+apiVersion: templates.gatekeeper.sh/v1beta1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequiredsecuritycontext
+  labels:
+    app.kubernetes.io/name: gatekeeper-security-context
+    app.kubernetes.io/component: policy-enforcement
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequiredSecurityContext
+
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+
+      rego: |
+        package k8srequiredsecuritycontext
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.template.spec.containers[_]
+          not container.securityContext.allowPrivilegeEscalation == false
+          msg := sprintf("Container <%v> must disable privilege escalation", [container.name])
+        }
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.template.spec.containers[_]
+          not container.securityContext.capabilities.drop[_] == "ALL"
+          msg := sprintf("Container <%v> must drop ALL capabilities", [container.name])
+        }
+
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredSecurityContext
+metadata:
+  name: autocto-required-security-context
+  labels:
+    app.kubernetes.io/name: autocto-required-security-context
+    app.kubernetes.io/component: policy-enforcement
+spec:
+  enforcementAction: deny
+
+  match:
+    excludedNamespaces:
+      - kube-system
+      - gatekeeper-system
+
+    kinds:
+      - apiGroups: ["apps"]
+        kinds:
+          - Deployment
+          - StatefulSet
+          - DaemonSet

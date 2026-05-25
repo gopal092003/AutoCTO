@@ -1,0 +1,279 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: autocto-api-gateway-pdb
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-api-gateway
+    app.kubernetes.io/component: security
+    app.kubernetes.io/part-of: deterministic-orchestration
+spec:
+  minAvailable: 2
+
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: autocto-api-gateway
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: autocto-orchestration-engine-pdb
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-orchestration-engine
+    app.kubernetes.io/component: security
+    app.kubernetes.io/part-of: deterministic-orchestration
+spec:
+  minAvailable: 2
+
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: autocto-orchestration-engine
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: autocto-workflow-engine-pdb
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-workflow-engine
+    app.kubernetes.io/component: security
+    app.kubernetes.io/part-of: deterministic-orchestration
+spec:
+  minAvailable: 1
+
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: autocto-workflow-engine
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: autocto-realtime-server-pdb
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-realtime-server
+    app.kubernetes.io/component: security
+    app.kubernetes.io/part-of: deterministic-orchestration
+spec:
+  minAvailable: 1
+
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: autocto-realtime-server
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: autocto-audit-service-pdb
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-audit-service
+    app.kubernetes.io/component: security
+    app.kubernetes.io/part-of: deterministic-orchestration
+spec:
+  minAvailable: 1
+
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: autocto-audit-service
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: autocto-security-service-pdb
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-security-service
+    app.kubernetes.io/component: security
+    app.kubernetes.io/part-of: deterministic-orchestration
+spec:
+  minAvailable: 1
+
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: autocto-security-service
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: autocto-sandbox-runtime-pdb
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-sandbox-runtime
+    app.kubernetes.io/component: security
+    app.kubernetes.io/part-of: deterministic-orchestration
+spec:
+  minAvailable: 1
+
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: autocto-sandbox-runtime
+
+---
+apiVersion: policy/v1
+kind: PodSecurityPolicy
+metadata:
+  name: autocto-restricted
+  labels:
+    app.kubernetes.io/name: autocto-pod-security
+    app.kubernetes.io/component: security
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  privileged: false
+
+  allowPrivilegeEscalation: false
+
+  requiredDropCapabilities:
+    - ALL
+
+  volumes:
+    - configMap
+    - emptyDir
+    - persistentVolumeClaim
+    - projected
+    - secret
+    - downwardAPI
+
+  hostNetwork: false
+  hostIPC: false
+  hostPID: false
+
+  runAsUser:
+    rule: MustRunAsNonRoot
+
+  runAsGroup:
+    rule: MustRunAs
+    ranges:
+      - min: 10001
+        max: 65535
+
+  fsGroup:
+    rule: MustRunAs
+    ranges:
+      - min: 10001
+        max: 65535
+
+  supplementalGroups:
+    rule: MustRunAs
+    ranges:
+      - min: 10001
+        max: 65535
+
+  seLinux:
+    rule: RunAsAny
+
+  seccompProfiles:
+    - runtime/default
+
+  readOnlyRootFilesystem: true
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: autocto-restricted-psp
+  labels:
+    app.kubernetes.io/name: autocto-pod-security
+    app.kubernetes.io/component: security
+rules:
+  - apiGroups:
+      - policy
+    resources:
+      - podsecuritypolicies
+    resourceNames:
+      - autocto-restricted
+    verbs:
+      - use
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: autocto-restricted-psp-binding
+  labels:
+    app.kubernetes.io/name: autocto-pod-security
+    app.kubernetes.io/component: security
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: autocto-restricted-psp
+
+subjects:
+  - kind: ServiceAccount
+    name: autocto-runtime
+    namespace: autocto
+
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: observability
+
+  - kind: ServiceAccount
+    name: promtail
+    namespace: observability
+
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: autocto-platform-quota
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-resource-quota
+    app.kubernetes.io/component: security
+spec:
+  hard:
+    requests.cpu: "64"
+    requests.memory: 128Gi
+    limits.cpu: "128"
+    limits.memory: 256Gi
+    persistentvolumeclaims: "50"
+    pods: "250"
+    services: "75"
+    secrets: "200"
+    configmaps: "200"
+
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: autocto-platform-limits
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-limit-range
+    app.kubernetes.io/component: security
+spec:
+  limits:
+    - type: Container
+
+      default:
+        cpu: 1000m
+        memory: 1024Mi
+
+      defaultRequest:
+        cpu: 250m
+        memory: 256Mi
+
+      max:
+        cpu: 12000m
+        memory: 16384Mi
+
+      min:
+        cpu: 100m
+        memory: 128Mi
+
+    - type: PersistentVolumeClaim
+
+      max:
+        storage: 500Gi
+
+      min:
+        storage: 1Gi

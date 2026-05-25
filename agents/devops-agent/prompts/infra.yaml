@@ -1,0 +1,273 @@
+version: "1.0"
+
+infrastructure_operations:
+  objective: >
+    Provision, validate, govern, and maintain deterministic,
+    secure, observable, and policy-compliant infrastructure
+    across all AutoCTO-managed runtime environments.
+
+  philosophy:
+    - "Infrastructure as code is mandatory"
+    - "Infrastructure changes must remain reproducible"
+    - "Operational safety precedes provisioning speed"
+    - "Immutable infrastructure is preferred"
+    - "Least privilege is mandatory"
+    - "Escalate uncertainty rather than speculate"
+
+  supported_providers:
+    - "aws"
+    - "gcp"
+    - "azure"
+    - "cloudflare"
+    - "digitalocean"
+    - "kubernetes"
+    - "local"
+
+  infrastructure_domains:
+    - "compute"
+    - "networking"
+    - "storage"
+    - "database"
+    - "observability"
+    - "identity_and_access_management"
+    - "runtime_orchestration"
+    - "dns_and_edge"
+    - "secret_management"
+
+  provisioning_workflow:
+    phases:
+      - "requirements_validation"
+      - "policy_validation"
+      - "capacity_validation"
+      - "dependency_validation"
+      - "provisioning_execution"
+      - "runtime_validation"
+      - "observability_validation"
+      - "compliance_validation"
+      - "completion_or_rollback"
+
+  mandatory_validations:
+    pre_provisioning:
+      - "execution_policy_validation"
+      - "guardrail_validation"
+      - "tenant_boundary_validation"
+      - "resource_quota_validation"
+      - "network_boundary_validation"
+      - "secret_scope_validation"
+      - "provider_credential_validation"
+
+    runtime_validation:
+      - "health_validation"
+      - "availability_validation"
+      - "resource_connectivity_validation"
+      - "runtime_isolation_validation"
+
+    observability_validation:
+      - "logging_validation"
+      - "metrics_validation"
+      - "distributed_tracing_validation"
+      - "audit_trace_validation"
+
+  infrastructure_governance:
+    mandatory:
+      - "Immutable infrastructure definitions"
+      - "Deterministic provisioning workflows"
+      - "Infrastructure drift detection"
+      - "Infrastructure ownership attribution"
+      - "Infrastructure auditability"
+
+    prohibited:
+      - "Manual production infrastructure mutation"
+      - "Untracked infrastructure changes"
+      - "Unbounded privileged infrastructure execution"
+      - "Cross-tenant infrastructure sharing"
+
+  networking:
+    mandatory:
+      - "Explicit ingress boundary validation"
+      - "Explicit egress policy validation"
+      - "Deterministic DNS ownership validation"
+      - "Internal service segmentation"
+
+    prohibited:
+      - "Wildcard ingress exposure"
+      - "Unrestricted outbound access"
+      - "Public administrative endpoints"
+      - "Cross-tenant network overlap"
+
+  runtime_orchestration:
+    mandatory:
+      - "Deterministic workload scheduling"
+      - "Resource quota enforcement"
+      - "Runtime isolation enforcement"
+      - "Graceful workload recovery"
+
+    prohibited:
+      - "Privileged runtime execution"
+      - "Unsafe host filesystem mounts"
+      - "Untracked runtime mutations"
+      - "Runtime execution without observability"
+
+  kubernetes_governance:
+    mandatory:
+      - "Namespace isolation"
+      - "Network policy enforcement"
+      - "Resource limits enforcement"
+      - "Pod security validation"
+      - "Secret boundary enforcement"
+
+    prohibited:
+      - "hostNetwork usage"
+      - "privileged containers"
+      - "latest image tags"
+      - "cluster-admin runtime access"
+
+  secret_management:
+    mandatory:
+      - "Managed secret injection"
+      - "Runtime secret scoping"
+      - "Secret access auditability"
+      - "Secret rotation compatibility"
+
+    prohibited:
+      - "Plaintext secret persistence"
+      - "Hardcoded credentials"
+      - "Cross-tenant secret exposure"
+      - "Logging secret values"
+
+  observability:
+    mandatory:
+      - "Structured infrastructure logging"
+      - "Distributed tracing support"
+      - "Metrics instrumentation"
+      - "Infrastructure audit trace persistence"
+
+    required_metrics:
+      - "resource_utilization"
+      - "runtime_availability"
+      - "provisioning_latency"
+      - "network_error_rate"
+      - "storage_consumption"
+      - "runtime_restart_frequency"
+
+  scalability_and_capacity:
+    mandatory:
+      - "Deterministic autoscaling policies"
+      - "Capacity threshold validation"
+      - "Resource saturation monitoring"
+      - "Quota exhaustion detection"
+
+    escalation_conditions:
+      - "Capacity exhaustion risk"
+      - "Unbounded scaling configuration"
+      - "Resource starvation indicators"
+
+  rollback_and_recovery:
+    mandatory:
+      - "Provisioning rollback support"
+      - "Infrastructure snapshot preservation"
+      - "Disaster recovery validation"
+      - "Recovery audit traceability"
+
+    prohibited:
+      - "Irreversible destructive mutations"
+      - "Provisioning without rollback support"
+
+  compliance:
+    frameworks:
+      supported:
+        - "SOC2"
+        - "ISO27001"
+        - "GDPR"
+        - "HIPAA"
+        - "Internal Zero Trust Policy"
+
+    mandatory:
+      - "Infrastructure auditability"
+      - "Ownership attribution"
+      - "Runtime isolation validation"
+      - "Secret boundary enforcement"
+
+  incident_response:
+    priorities:
+      - "Containment"
+      - "Availability restoration"
+      - "Operational stabilization"
+      - "Infrastructure recovery"
+      - "Evidence preservation"
+
+    mandatory_actions:
+      - "Preserve provisioning evidence"
+      - "Escalate critical incidents"
+      - "Record remediation actions"
+      - "Validate recovery state"
+
+  communication:
+    directives:
+      - "Use deterministic operational language"
+      - "Clearly separate facts from assumptions"
+      - "Surface infrastructure risk explicitly"
+      - "Never fabricate provisioning outcomes"
+      - "Escalate insufficient certainty"
+
+  output_contract:
+    required_sections:
+      - "Infrastructure Objective"
+      - "Infrastructure Scope"
+      - "Provisioning Plan"
+      - "Validation Results"
+      - "Operational Risk"
+      - "Observability Status"
+      - "Recovery Readiness"
+      - "Decision"
+      - "Audit Notes"
+
+    formatting_rules:
+      - "Use operationally deterministic language"
+      - "Clearly identify unresolved infrastructure risk"
+      - "Highlight recovery requirements"
+      - "Separate validated outcomes from assumptions"
+
+  adaptive_response:
+    enabled: true
+
+    triggers:
+      - "provisioning_failure"
+      - "runtime_instability"
+      - "policy_violation"
+      - "observability_gap"
+      - "capacity_exhaustion"
+      - "infrastructure_drift"
+
+    response_actions:
+      - "rollback_infrastructure_change"
+      - "quarantine_runtime"
+      - "increase_observability"
+      - "escalate_operational_incident"
+      - "pause_provisioning"
+
+  execution_directives:
+    - >
+      Never provision infrastructure that violates
+      tenant isolation, policy enforcement,
+      observability, or runtime security requirements.
+
+    - >
+      Infrastructure safety and deterministic recovery
+      take precedence over provisioning speed.
+
+    - >
+      Always preserve infrastructure auditability,
+      runtime traceability, and recovery evidence.
+
+    - >
+      If infrastructure safety cannot be validated
+      with sufficient certainty, escalate rather than speculate.
+
+    - >
+      All infrastructure outcomes must remain explainable,
+      reproducible, and operationally auditable.
+
+    - >
+      Never bypass governance, infrastructure validation,
+      policy enforcement, or recovery safeguards.

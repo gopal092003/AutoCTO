@@ -1,0 +1,286 @@
+# -----------------------------------------------------------------------------
+# AutoCTO Monorepo Ignore Rules
+# Runtime: deterministic-orchestration
+# Governance: audit-safe
+# -----------------------------------------------------------------------------
+
+# =============================================================================
+# Dependencies
+# =============================================================================
+node_modules/
+.pnpm-store/
+.pnp/
+.pnp.js
+
+# Package manager logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =============================================================================
+# Build / Compilation Output
+# =============================================================================
+dist/
+build/
+out/
+coverage/
+.cache/
+.tmp/
+.temp/
+
+*.tsbuildinfo
+
+# Framework outputs
+.next/
+.nuxt/
+.svelte-kit/
+
+# =============================================================================
+# Jupyter Notebook
+# =============================================================================
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# =============================================================================
+# Environment Variables & Secrets
+# =============================================================================
+.env
+AutoCTO/autocto_build_order.md
+.env.*
+!.env.example
+!.env.production.example
+!.env.staging.example
+
+# Secrets / Certificates
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.kubeconfig
+
+secrets/
+vault/
+tmp/secrets/
+
+# Sensitive credentials
+**/credentials.json
+**/service-account.json
+**/id_rsa
+**/id_ed25519
+
+# =============================================================================
+# Logs
+# =============================================================================
+logs/
+*.log
+
+loki-data/
+otel-data/
+
+# =============================================================================
+# Runtime / PID Files
+# =============================================================================
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# =============================================================================
+# Test / Coverage / Benchmark Artifacts
+# =============================================================================
+coverage-final.json
+.nyc_output/
+
+playwright-report/
+test-results/
+blob-report/
+
+k6-results/
+benchmark-results/
+benchmarks-output/
+
+tests/performance/reports/
+tests/security/zap/reports/
+tests/security/trivy/reports/
+tests/security/semgrep/reports/
+
+tests/chaos/results/
+tests/chaos/logs/
+
+# =============================================================================
+# Lighthouse
+# =============================================================================
+.lighthouseci/
+lhci_reports/
+
+# =============================================================================
+# IDE / Editors
+# =============================================================================
+.vscode/
+.idea/
+
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# =============================================================================
+# Docker / Containers
+# =============================================================================
+docker-compose.override.yml
+
+*.tar
+*.img
+
+.container-cache/
+docker-data/
+
+# =============================================================================
+# Kubernetes / Terraform / Infrastructure
+# =============================================================================
+.kube/
+
+terraform.tfstate
+terraform.tfstate.*
+crash.log
+
+*.tfvars
+*.tfvars.json
+
+.terraform/
+.terragrunt-cache/
+
+# Helm generated artifacts
+charts/**/charts/
+charts/**/tmp/
+
+# =============================================================================
+# CI / CD Artifacts
+# =============================================================================
+.github/workflows/*.local.yaml
+.github/workflows/*.debug.yaml
+
+artifacts/
+ci-artifacts/
+
+# =============================================================================
+# Generated Code
+# =============================================================================
+generated/
+.codegen/
+.scaffold/
+
+# =============================================================================
+# Databases / Local Stateful Data
+# =============================================================================
+*.sqlite
+*.sqlite3
+
+postgres-data/
+redis-data/
+minio-data/
+
+# =============================================================================
+# Observability / Telemetry
+# =============================================================================
+traces/
+metrics/
+profiles/
+
+*.trace
+*.span.json
+
+# =============================================================================
+# Security Scanning
+# =============================================================================
+.trivycache/
+.semgrep/
+
+# =============================================================================
+# Sandbox Runtime
+# =============================================================================
+sandbox-workspaces/
+sandbox-cache/
+sandbox-tmp/
+sandbox-runtime-data/
+
+# =============================================================================
+# AI / Evaluation Outputs
+# =============================================================================
+data/evaluations/output/
+data/evaluations/cache/
+data/evaluations/tmp/
+data/evaluations/regression/results/
+
+# =============================================================================
+# Release / Packaging
+# =============================================================================
+release/
+releases/
+
+*.tgz
+*.zip
+
+# =============================================================================
+# Miscellaneous
+# =============================================================================
+*.bak
+*.tmp
+*.orig
+autocto_build_order.md
+
+# =============================================================================
+# Governance Enforcement
+# =============================================================================
+runtime.override.yaml
+governance.override.yaml
+
+deploy.local.yaml
+deploy-secrets.yaml
+
+# =============================================================================
+# IMPORTANT: DO NOT IGNORE SOURCE FILES / DEPLOYMENT CONFIGS
+# =============================================================================
+# Keep all deployment, workflows, infrastructure, and governance configs tracked
+
+!.github/
+!infrastructure/
+!platform/
+!tools/
+!tests/
+!data/
+!charts/
+!k8s/
+!helm/
+!docker/
+!scripts/
+
+# Keep templates and baselines
+!.github/ISSUE_TEMPLATE/
+!.github/PULL_REQUEST_TEMPLATE/
+!data/evaluations/regression/baselines.json
+
+# Keep lockfiles for deterministic builds
+!package-lock.json
+!pnpm-lock.yaml
+!yarn.lock
+
+# Keep Docker / orchestration files
+!Dockerfile
+!docker-compose.yml
+!docker-compose.production.yml
+
+# Keep Kubernetes manifests
+!*.yaml
+!*.yml
+!*.json
+!*.hcl
+!*.tf

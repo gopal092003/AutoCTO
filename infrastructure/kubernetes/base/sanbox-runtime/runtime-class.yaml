@@ -1,0 +1,100 @@
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: autocto-sandbox-runtime
+  labels:
+    app.kubernetes.io/name: autocto-sandbox-runtime
+    app.kubernetes.io/component: sandbox
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+  annotations:
+    platform.autocto.ai/runtime-isolation: "gvisor"
+    platform.autocto.ai/security-boundary: "sandboxed"
+    platform.autocto.ai/owner: "security-engineering"
+handler: runsc
+
+overhead:
+  podFixed:
+    cpu: "250m"
+    memory: "256Mi"
+
+scheduling:
+  nodeSelector:
+    kubernetes.io/os: linux
+    node.kubernetes.io/runtime: sandboxed
+
+  tolerations:
+    - key: "sandbox-runtime"
+      operator: "Equal"
+      value: "enabled"
+      effect: "NoSchedule"
+
+---
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: autocto-secure-runtime
+  labels:
+    app.kubernetes.io/name: autocto-secure-runtime
+    app.kubernetes.io/component: sandbox
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+  annotations:
+    platform.autocto.ai/runtime-isolation: "kata-containers"
+    platform.autocto.ai/security-boundary: "microvm"
+    platform.autocto.ai/owner: "security-engineering"
+handler: kata-qemu
+
+overhead:
+  podFixed:
+    cpu: "500m"
+    memory: "512Mi"
+
+scheduling:
+  nodeSelector:
+    kubernetes.io/os: linux
+    node.kubernetes.io/runtime: secure-microvm
+
+  tolerations:
+    - key: "secure-runtime"
+      operator: "Equal"
+      value: "enabled"
+      effect: "NoSchedule"
+
+---
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: autocto-governance-runtime
+  labels:
+    app.kubernetes.io/name: autocto-governance-runtime
+    app.kubernetes.io/component: sandbox
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+  annotations:
+    platform.autocto.ai/runtime-isolation: "gvisor-secure"
+    platform.autocto.ai/security-boundary: "governance-enforced"
+    platform.autocto.ai/owner: "platform-engineering"
+handler: runsc
+
+overhead:
+  podFixed:
+    cpu: "300m"
+    memory: "384Mi"
+
+scheduling:
+  nodeSelector:
+    kubernetes.io/os: linux
+    node.kubernetes.io/runtime: governance-safe
+
+  tolerations:
+    - key: "governance-runtime"
+      operator: "Equal"
+      value: "enabled"
+      effect: "NoSchedule"

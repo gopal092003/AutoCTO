@@ -1,0 +1,215 @@
+=====================================================
+# AUTOCTO SANDBOX CPU LIMITS
+=====================================================
+
+version: 1
+
+generated_by: autocto
+
+generated_at_utc: "2026-05-25T00:00:00Z"
+
+=====================================================
+# GLOBAL DEFAULTS
+=====================================================
+
+defaults:
+  cpu_period_us: 100000
+
+  cpu_quota_us: 100000
+
+  cpu_shares: 1024
+
+  max_cpu_cores: 2
+
+  throttling_enabled: true
+
+  realtime_scheduling_allowed: false
+
+  cpuset_cpus: "0-1"
+
+  cpuset_mems: "0"
+
+=====================================================
+# RUNTIME PROFILES
+=====================================================
+
+profiles:
+
+  minimal:
+    description: >
+      Minimal isolated runtime profile
+      for lightweight executions.
+
+    cpu_cores: 0.5
+
+    cpu_quota_us: 50000
+
+    cpu_shares: 256
+
+    cpuset_cpus: "0"
+
+    max_burst_percent: 10
+
+    throttling_enabled: true
+
+    scheduler_policy: "fair"
+
+  standard:
+    description: >
+      Standard sandbox runtime profile
+      for autonomous engineering tasks.
+
+    cpu_cores: 2
+
+    cpu_quota_us: 200000
+
+    cpu_shares: 1024
+
+    cpuset_cpus: "0-1"
+
+    max_burst_percent: 20
+
+    throttling_enabled: true
+
+    scheduler_policy: "fair"
+
+  high_performance:
+    description: >
+      High performance profile for
+      parallel compilation and analysis.
+
+    cpu_cores: 4
+
+    cpu_quota_us: 400000
+
+    cpu_shares: 2048
+
+    cpuset_cpus: "0-3"
+
+    max_burst_percent: 35
+
+    throttling_enabled: true
+
+    scheduler_policy: "fair"
+
+  isolated_build:
+    description: >
+      Dedicated build runtime profile
+      for CI/CD and code generation.
+
+    cpu_cores: 6
+
+    cpu_quota_us: 600000
+
+    cpu_shares: 4096
+
+    cpuset_cpus: "0-5"
+
+    max_burst_percent: 40
+
+    throttling_enabled: true
+
+    scheduler_policy: "batch"
+
+=====================================================
+# EXECUTION CLASS LIMITS
+=====================================================
+
+execution_classes:
+
+  linting:
+    max_cpu_cores: 1
+
+    cpu_shares: 512
+
+    timeout_seconds: 300
+
+  testing:
+    max_cpu_cores: 2
+
+    cpu_shares: 1024
+
+    timeout_seconds: 1200
+
+  compilation:
+    max_cpu_cores: 4
+
+    cpu_shares: 2048
+
+    timeout_seconds: 1800
+
+  static_analysis:
+    max_cpu_cores: 2
+
+    cpu_shares: 1536
+
+    timeout_seconds: 900
+
+  ai_codegen:
+    max_cpu_cores: 4
+
+    cpu_shares: 3072
+
+    timeout_seconds: 2400
+
+=====================================================
+# SECURITY CONTROLS
+=====================================================
+
+security:
+  prevent_cpu_starvation: true
+
+  enforce_cgroup_v2: true
+
+  cpu_pinning_enabled: true
+
+  disallow_host_scheduler_modification: true
+
+  disallow_realtime_priorities: true
+
+  process_fork_protection: true
+
+  max_process_count: 128
+
+=====================================================
+# OBSERVABILITY
+=====================================================
+
+monitoring:
+  metrics_enabled: true
+
+  export_cpu_usage: true
+
+  export_throttling_metrics: true
+
+  export_scheduler_metrics: true
+
+  metrics_interval_seconds: 5
+
+=====================================================
+# ALERTING
+=====================================================
+
+alerts:
+  high_cpu_threshold_percent: 85
+
+  throttling_threshold_percent: 20
+
+  sustained_high_cpu_seconds: 120
+
+  excessive_fork_count_threshold: 64
+
+=====================================================
+# DIAGNOSTICS
+=====================================================
+
+diagnostics:
+  snapshot_enabled: true
+
+  execution_tracing_enabled: true
+
+  cgroup_snapshot_enabled: true
+
+  scheduler_snapshot_enabled: true
+
+  audit_logging_enabled: true

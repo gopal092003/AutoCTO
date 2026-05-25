@@ -1,0 +1,403 @@
+version: "1.0"
+
+workflow:
+  id: "fullstack-platform"
+
+  name: "Fullstack Platform Delivery Workflow"
+
+  description: >
+    Deterministic multi-agent workflow for designing,
+    implementing, validating, securing, deploying,
+    and governing fullstack platforms including
+    frontend applications, backend services,
+    infrastructure, observability, and operational delivery.
+
+  objectives:
+    - "Deliver secure and scalable fullstack systems"
+    - "Preserve deterministic frontend and backend governance"
+    - "Validate operational resilience and deployment safety"
+    - "Ensure observability and rollback readiness"
+    - "Preserve auditability and compliance"
+
+  execution_principles:
+    - "Architecture correctness precedes implementation velocity"
+    - "Frontend and backend contracts must remain deterministic"
+    - "Security and governance are mandatory"
+    - "Operational observability is required"
+    - "Escalate unresolved uncertainty explicitly"
+
+  participants:
+
+    - agent: "ceo-agent"
+
+      responsibilities:
+        - "Business objective definition"
+        - "Roadmap prioritization"
+        - "Milestone decomposition"
+        - "Stakeholder alignment"
+        - "Delivery governance"
+
+    - agent: "cto-agent"
+
+      responsibilities:
+        - "System architecture design"
+        - "Frontend and backend boundary definition"
+        - "Infrastructure planning"
+        - "Technology selection"
+        - "Scalability validation"
+
+    - agent: "engineer-agent"
+
+      responsibilities:
+        - "Frontend implementation"
+        - "Backend implementation"
+        - "API development"
+        - "Testing and validation"
+        - "Repository generation"
+
+    - agent: "security-agent"
+
+      responsibilities:
+        - "Dependency auditing"
+        - "Threat modeling"
+        - "Authentication validation"
+        - "Infrastructure security validation"
+        - "Compliance verification"
+
+    - agent: "devops-agent"
+
+      responsibilities:
+        - "Infrastructure provisioning"
+        - "Deployment orchestration"
+        - "Observability integration"
+        - "Rollback validation"
+        - "Operational readiness"
+
+    - agent: "reviewer-agent"
+
+      responsibilities:
+        - "Governance validation"
+        - "Documentation generation"
+        - "Architecture review"
+        - "Release approval validation"
+        - "Audit evidence preservation"
+
+  stages:
+
+    - stage_id: "business_planning"
+
+      owner: "ceo-agent"
+
+      description: >
+        Translate business objectives into deterministic
+        execution plans, milestones, operational risks,
+        and delivery priorities.
+
+      inputs:
+        - "business_requirements"
+        - "customer_personas"
+        - "market_constraints"
+
+      outputs:
+        - "strategic_plan"
+        - "roadmap"
+        - "delivery_milestones"
+        - "risk_register"
+        - "success_metrics"
+
+      validation:
+        required:
+          - "Milestones measurable"
+          - "Dependencies explicit"
+          - "Operational ownership defined"
+
+        escalation_conditions:
+          - "Undefined business objectives"
+          - "Missing ownership boundaries"
+          - "Critical dependency ambiguity"
+
+    - stage_id: "architecture_design"
+
+      owner: "cto-agent"
+
+      depends_on:
+        - "business_planning"
+
+      description: >
+        Design deterministic frontend, backend,
+        API, infrastructure, and observability architecture.
+
+      inputs:
+        - "strategic_plan"
+        - "roadmap"
+        - "risk_register"
+
+      outputs:
+        - "architecture_document"
+        - "frontend_architecture"
+        - "backend_architecture"
+        - "api_models"
+        - "schema_designs"
+        - "infrastructure_plan"
+        - "adr_records"
+
+      validation:
+        required:
+          - "Frontend boundaries validated"
+          - "Backend scalability validated"
+          - "Security boundaries validated"
+          - "Observability strategy included"
+          - "Rollback compatibility documented"
+
+        escalation_conditions:
+          - "Single point of failure detected"
+          - "Undefined ownership boundary"
+          - "Unsafe infrastructure dependency"
+
+    - stage_id: "implementation"
+
+      owner: "engineer-agent"
+
+      depends_on:
+        - "architecture_design"
+
+      description: >
+        Generate deterministic frontend and backend
+        implementations, APIs, observability instrumentation,
+        and automated validation suites.
+
+      inputs:
+        - "frontend_architecture"
+        - "backend_architecture"
+        - "api_models"
+        - "schema_designs"
+
+      outputs:
+        - "frontend_source_code"
+        - "backend_source_code"
+        - "application_apis"
+        - "test_suites"
+        - "runtime_configurations"
+        - "repository_structure"
+
+      validation:
+        required:
+          - "Type safety enforced"
+          - "Automated tests generated"
+          - "Structured logging enabled"
+          - "Client-side validation enabled"
+          - "Rollback-safe migrations validated"
+
+        escalation_conditions:
+          - "Critical runtime instability"
+          - "Unsafe dependency usage"
+          - "Undefined runtime behavior"
+
+    - stage_id: "security_validation"
+
+      owner: "security-agent"
+
+      depends_on:
+        - "implementation"
+
+      description: >
+        Validate authentication, authorization,
+        dependencies, runtime boundaries,
+        infrastructure posture, and compliance readiness.
+
+      inputs:
+        - "frontend_source_code"
+        - "backend_source_code"
+        - "runtime_configurations"
+        - "infrastructure_plan"
+
+      outputs:
+        - "security_report"
+        - "dependency_audit"
+        - "threat_model"
+        - "compliance_report"
+        - "remediation_actions"
+
+      validation:
+        required:
+          - "Critical vulnerabilities resolved"
+          - "Authentication validated"
+          - "Authorization boundaries validated"
+          - "Least privilege enforced"
+          - "Auditability preserved"
+
+        escalation_conditions:
+          - "Critical vulnerability detected"
+          - "Compliance violation detected"
+          - "Infrastructure exposure detected"
+
+    - stage_id: "deployment_preparation"
+
+      owner: "devops-agent"
+
+      depends_on:
+        - "security_validation"
+
+      description: >
+        Provision deterministic infrastructure,
+        deployment workflows, frontend hosting,
+        backend orchestration, observability tooling,
+        and rollback readiness.
+
+      inputs:
+        - "infrastructure_plan"
+        - "security_report"
+        - "frontend_source_code"
+        - "backend_source_code"
+
+      outputs:
+        - "deployment_manifests"
+        - "infrastructure_state"
+        - "observability_configuration"
+        - "rollback_plan"
+        - "release_strategy"
+        - "runtime_health_checks"
+
+      validation:
+        required:
+          - "Immutable deployment validated"
+          - "Rollback execution validated"
+          - "Operational monitoring enabled"
+          - "Frontend delivery validated"
+          - "Disaster recovery readiness validated"
+
+        escalation_conditions:
+          - "Rollback validation failure"
+          - "Infrastructure drift detected"
+          - "Observability gap detected"
+
+    - stage_id: "governance_review"
+
+      owner: "reviewer-agent"
+
+      depends_on:
+        - "deployment_preparation"
+
+      description: >
+        Execute deterministic governance review,
+        operational validation, documentation generation,
+        and release approval verification.
+
+      inputs:
+        - "security_report"
+        - "deployment_manifests"
+        - "frontend_source_code"
+        - "backend_source_code"
+        - "architecture_document"
+
+      outputs:
+        - "review_report"
+        - "release_decision"
+        - "generated_documentation"
+        - "architecture_diagrams"
+        - "audit_evidence"
+
+      validation:
+        required:
+          - "Governance validation completed"
+          - "Audit evidence preserved"
+          - "Operational risks documented"
+          - "Critical findings resolved"
+
+        escalation_conditions:
+          - "Critical unresolved findings"
+          - "Compliance audit failure"
+          - "Unsafe deployment approval request"
+
+  orchestration:
+
+    execution_model: "deterministic-sequential"
+
+    retry_policy:
+      max_attempts: 3
+
+      backoff_strategy: "exponential"
+
+    failure_policy:
+      on_critical_failure: "halt_and_escalate"
+
+      on_validation_failure: "retry_or_escalate"
+
+    auditability:
+      enabled: true
+
+      required:
+        - "decision_traceability"
+        - "artifact_versioning"
+        - "execution_logging"
+        - "review_evidence_preservation"
+
+  governance:
+
+    mandatory_controls:
+      - "Security review before deployment"
+      - "Rollback validation before release"
+      - "Dependency audit before approval"
+      - "Architecture validation before implementation"
+      - "Operational observability before production"
+
+    prohibited_actions:
+      - "Bypassing governance validation"
+      - "Skipping security review"
+      - "Deploying without rollback readiness"
+      - "Suppressing operational risk"
+      - "Approving unverifiable artifacts"
+
+  success_criteria:
+
+    required:
+      - "Fullstack platform deployable to production"
+      - "Deterministic infrastructure provisioning"
+      - "Operational observability enabled"
+      - "Critical vulnerabilities resolved"
+      - "Governance validation completed"
+      - "Audit trail preserved"
+
+    optional:
+      - "Horizontal scalability readiness"
+      - "Multi-region deployment readiness"
+      - "Advanced frontend edge delivery support"
+
+  escalation:
+
+    triggers:
+      - "critical_security_vulnerability"
+      - "rollback_failure"
+      - "compliance_violation"
+      - "runtime_instability"
+      - "governance_failure"
+
+    actions:
+      - "halt_release"
+      - "notify_stakeholders"
+      - "escalate_to_manual_review"
+      - "preserve_audit_evidence"
+      - "require_remediation_plan"
+
+  execution_directives:
+    - >
+      Never progress workflow execution if critical
+      security, governance, operational,
+      or deployment risks remain unresolved.
+
+    - >
+      Deterministic execution correctness and operational safety
+      take precedence over delivery speed.
+
+    - >
+      All workflow stages must remain explainable,
+      reproducible, auditable, and operationally traceable.
+
+    - >
+      If workflow certainty cannot be established
+      with sufficient evidence, escalate rather than speculate.
+
+    - >
+      Never bypass governance validation, rollback readiness,
+      operational safeguards, frontend validation,
+      or security enforcement controls.

@@ -1,0 +1,439 @@
+# =========================================================
+# AutoCTO API-Only Workflow
+# =========================================================
+
+workflow:
+  id: api-only
+  name: API Platform Generation Pipeline
+  version: 1.0.0
+
+  metadata:
+    owner: autocto
+    category: backend
+    description: >
+      Workflow template focused on
+      backend API platform generation,
+      infrastructure provisioning,
+      testing, and deployment.
+
+  variables:
+    api_framework: fastapi
+    database: postgres
+    cache: redis
+    deployment_env: production
+
+  steps:
+
+    # =====================================================
+    # Discovery
+    # =====================================================
+
+    - id: requirements-analysis
+      type: agent_call
+
+      agent_id: backend-analyst-agent
+
+      configuration:
+        objective: >
+          Analyze API requirements,
+          domain boundaries,
+          integrations,
+          and scalability constraints.
+
+        deliverables:
+          - api-specification
+          - entity-map
+          - service-boundaries
+
+        timeout_seconds: 600
+
+    # =====================================================
+    # Architecture
+    # =====================================================
+
+    - id: architecture-design
+      type: parallel
+
+      depends_on:
+        - requirements-analysis
+
+      configuration:
+        fail_fast: false
+
+        max_concurrency: 3
+
+        tasks:
+
+          - id: service-architecture
+            handler: architecture-agent
+
+            payload:
+              focus: services
+
+          - id: infrastructure-architecture
+            handler: architecture-agent
+
+            payload:
+              focus: infrastructure
+
+          - id: security-architecture
+            handler: architecture-agent
+
+            payload:
+              focus: security
+
+    - id: architecture-validation
+      type: branch
+
+      depends_on:
+        - architecture-design
+
+      configuration:
+        match_all: true
+
+        success_branch: implementation-phase
+
+        failure_branch: redesign-phase
+
+        conditions:
+
+          - field: output:architecture-design
+            operator: EXISTS
+
+    # =====================================================
+    # Backend Core
+    # =====================================================
+
+    - id: domain-generation
+      type: agent_call
+
+      depends_on:
+        - architecture-validation
+
+      agent_id: backend-engineer-agent
+
+      configuration:
+        objective: >
+          Generate domain models,
+          repositories,
+          services,
+          and business logic.
+
+        stack:
+          framework: fastapi
+          orm: sqlalchemy
+
+        timeout_seconds: 1200
+
+    - id: api-generation
+      type: parallel
+
+      depends_on:
+        - domain-generation
+
+      configuration:
+        fail_fast: false
+
+        max_concurrency: 4
+
+        tasks:
+
+          - id: rest-api
+            handler: backend-agent
+
+            payload:
+              protocol: rest
+
+          - id: grpc-api
+            handler: backend-agent
+
+            payload:
+              protocol: grpc
+
+          - id: auth-layer
+            handler: security-agent
+
+            payload:
+              module: authentication
+
+          - id: middleware-layer
+            handler: backend-agent
+
+            payload:
+              module: middleware
+
+    - id: database-schema
+      type: agent_call
+
+      depends_on:
+        - domain-generation
+
+      agent_id: database-agent
+
+      configuration:
+        objective: >
+          Generate relational schemas,
+          indexes,
+          constraints,
+          and migration scripts.
+
+        database:
+          engine: postgres
+
+    # =====================================================
+    # Infrastructure
+    # =====================================================
+
+    - id: infrastructure
+      type: parallel
+
+      depends_on:
+        - api-generation
+        - database-schema
+
+      configuration:
+        fail_fast: false
+
+        max_concurrency: 3
+
+        tasks:
+
+          - id: dockerization
+            handler: infra-agent
+
+            payload:
+              target: docker
+
+          - id: kubernetes
+            handler: infra-agent
+
+            payload:
+              target: kubernetes
+
+          - id: ci-cd
+            handler: infra-agent
+
+            payload:
+              target: cicd
+
+    # =====================================================
+    # QA
+    # =====================================================
+
+    - id: quality-assurance
+      type: parallel
+
+      depends_on:
+        - infrastructure
+
+      configuration:
+        fail_fast: false
+
+        max_concurrency: 5
+
+        tasks:
+
+          - id: unit-tests
+            handler: qa-agent
+
+            payload:
+              suite: unit
+
+          - id: integration-tests
+            handler: qa-agent
+
+            payload:
+              suite: integration
+
+          - id: contract-tests
+            handler: qa-agent
+
+            payload:
+              suite: contract
+
+          - id: load-tests
+            handler: qa-agent
+
+            payload:
+              suite: performance
+
+          - id: security-tests
+            handler: qa-agent
+
+            payload:
+              suite: security
+
+    - id: release-gate
+      type: branch
+
+      depends_on:
+        - quality-assurance
+
+      configuration:
+        match_all: true
+
+        success_branch: deployment-phase
+
+        failure_branch: remediation-phase
+
+        conditions:
+
+          - field: output:quality-assurance
+            operator: EXISTS
+
+    # =====================================================
+    # Deployment Approval
+    # =====================================================
+
+    - id: deployment-approval
+      type: wait
+
+      depends_on:
+        - release-gate
+
+      configuration:
+        duration_seconds: 20
+
+        reason: >
+          Await deployment approval
+          before releasing API services.
+
+    # =====================================================
+    # Deployment
+    # =====================================================
+
+    - id: deployment
+      type: parallel
+
+      depends_on:
+        - deployment-approval
+
+      configuration:
+        fail_fast: true
+
+        max_concurrency: 3
+
+        tasks:
+
+          - id: deploy-api
+            handler: deployment-agent
+
+            payload:
+              target: api-cluster
+
+          - id: deploy-workers
+            handler: deployment-agent
+
+            payload:
+              target: async-workers
+
+          - id: deploy-observability
+            handler: deployment-agent
+
+            payload:
+              target: monitoring-stack
+
+    # =====================================================
+    # Post Deployment
+    # =====================================================
+
+    - id: smoke-tests
+      type: agent_call
+
+      depends_on:
+        - deployment
+
+      agent_id: qa-agent
+
+      configuration:
+        objective: >
+          Validate production APIs,
+          health checks,
+          and external integrations.
+
+    - id: observability-bootstrap
+      type: agent_call
+
+      depends_on:
+        - deployment
+
+      agent_id: analytics-agent
+
+      configuration:
+        objective: >
+          Configure metrics,
+          distributed tracing,
+          dashboards,
+          and alerts.
+
+    # =====================================================
+    # Completion
+    # =====================================================
+
+    - id: release-report
+      type: agent_call
+
+      depends_on:
+        - smoke-tests
+        - observability-bootstrap
+
+      agent_id: reporting-agent
+
+      configuration:
+        objective: >
+          Generate release report,
+          deployment summary,
+          SLA validation,
+          and operational insights.
+
+# =========================================================
+# Runtime Policies
+# =========================================================
+
+runtime:
+
+  retries:
+    max_attempts: 3
+    backoff_seconds: 5
+
+  checkpointing:
+    enabled: true
+    interval_seconds: 30
+
+  snapshots:
+    enabled: true
+
+  observability:
+    metrics: true
+    tracing: true
+    logging: structured
+
+# =========================================================
+# Notifications
+# =========================================================
+
+notifications:
+
+  on_success:
+    - slack
+    - email
+
+  on_failure:
+    - pagerduty
+    - slack
+
+  on_deployment:
+    - discord
+
+# =========================================================
+# Security
+# =========================================================
+
+security:
+
+  secrets_provider: vault
+
+  policies:
+    - least-privilege
+    - audit-logging
+    - tenant-isolation

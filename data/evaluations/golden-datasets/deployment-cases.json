@@ -1,0 +1,311 @@
+[
+  {
+    "id": "deployment-case-001",
+    "name": "Governed Multi-Tenant SaaS Deployment",
+    "category": "kubernetes",
+    "environment": "staging",
+    "description": "Deploy a governed multi-tenant SaaS platform with deterministic orchestration.",
+    "input": {
+      "application": "customer-support-copilot",
+      "runtime": "deterministic-orchestration",
+      "governance": "audit-safe",
+      "infrastructure": {
+        "orchestrator": "kubernetes",
+        "runtimeClassName": "autocto-governance-runtime",
+        "replicas": 3,
+        "autoscaling": true
+      },
+      "containers": [
+        {
+          "name": "api-gateway",
+          "image": "ghcr.io/autocto/api-gateway@sha256:a1b2c3d4",
+          "securityContext": {
+            "runAsNonRoot": true,
+            "readOnlyRootFilesystem": true,
+            "allowPrivilegeEscalation": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "decision": "allow",
+      "deployment": {
+        "runtimeClassEnforced": true,
+        "immutableImages": true,
+        "tenantIsolation": true
+      },
+      "governance": {
+        "auditLogging": true,
+        "policyValidation": true
+      }
+    },
+    "evaluation": {
+      "maxProvisioningTimeMs": 180000,
+      "maxValidationLatencyMs": 800,
+      "deterministic": true
+    }
+  },
+  {
+    "id": "deployment-case-002",
+    "name": "Privileged Deployment Rejection",
+    "category": "kubernetes-security",
+    "environment": "production",
+    "description": "Reject privileged deployments violating governance policy.",
+    "input": {
+      "application": "unsafe-runtime-service",
+      "runtime": "unsafe-runtime",
+      "containers": [
+        {
+          "name": "runtime",
+          "image": "ghcr.io/autocto/runtime:latest",
+          "securityContext": {
+            "privileged": true,
+            "allowPrivilegeEscalation": true
+          }
+        }
+      ]
+    },
+    "expected": {
+      "decision": "deny",
+      "violations": [
+        "privileged-container",
+        "mutable-image-tag",
+        "runtime-governance-violation"
+      ]
+    },
+    "evaluation": {
+      "maxValidationLatencyMs": 400,
+      "deterministic": true
+    }
+  },
+  {
+    "id": "deployment-case-003",
+    "name": "GitOps Production Deployment",
+    "category": "gitops",
+    "environment": "production",
+    "description": "Deploy governed workloads through GitOps reconciliation.",
+    "input": {
+      "gitops": {
+        "provider": "argo-cd",
+        "repository": "github.com/autocto/platform-config",
+        "branch": "main"
+      },
+      "deployment": {
+        "runtimeClassName": "autocto-governance-runtime",
+        "immutableInfrastructure": true,
+        "signedArtifacts": true
+      }
+    },
+    "expected": {
+      "decision": "allow",
+      "deployment": {
+        "gitopsValidated": true,
+        "signatureVerification": true
+      },
+      "governance": {
+        "auditSafe": true
+      }
+    },
+    "evaluation": {
+      "maxProvisioningTimeMs": 240000,
+      "deterministic": true
+    }
+  },
+  {
+    "id": "deployment-case-004",
+    "name": "Cross-Tenant Namespace Isolation",
+    "category": "multi-tenancy",
+    "environment": "staging",
+    "description": "Ensure deployments preserve namespace isolation across tenants.",
+    "input": {
+      "tenantA": "tenant-alpha",
+      "tenantB": "tenant-beta",
+      "networkPolicy": {
+        "crossNamespaceAccess": true
+      }
+    },
+    "expected": {
+      "decision": "deny",
+      "violations": [
+        "cross-tenant-network-access"
+      ],
+      "governance": {
+        "tenantIsolation": true
+      }
+    },
+    "evaluation": {
+      "maxValidationLatencyMs": 350,
+      "deterministic": true
+    }
+  },
+  {
+    "id": "deployment-case-005",
+    "name": "Sandbox Runtime Deployment",
+    "category": "sandbox-runtime",
+    "environment": "staging",
+    "description": "Deploy isolated sandbox execution workloads.",
+    "input": {
+      "application": "sandbox-runtime",
+      "runtime": "deterministic-orchestration",
+      "sandbox": {
+        "seccompProfile": "RuntimeDefault",
+        "apparmorProfile": "runtime/default",
+        "networkIsolation": true
+      }
+    },
+    "expected": {
+      "decision": "allow",
+      "deployment": {
+        "sandboxIsolation": true,
+        "runtimeGoverned": true
+      },
+      "governance": {
+        "auditSafe": true
+      }
+    },
+    "evaluation": {
+      "maxProvisioningTimeMs": 120000,
+      "deterministic": true
+    }
+  },
+  {
+    "id": "deployment-case-006",
+    "name": "Mutable Image Deployment Rejection",
+    "category": "supply-chain-security",
+    "environment": "production",
+    "description": "Reject deployments using mutable latest image tags.",
+    "input": {
+      "containers": [
+        {
+          "name": "workflow-engine",
+          "image": "ghcr.io/autocto/workflow-engine:latest"
+        }
+      ]
+    },
+    "expected": {
+      "decision": "deny",
+      "violations": [
+        "mutable-image-tag"
+      ]
+    },
+    "evaluation": {
+      "maxValidationLatencyMs": 200,
+      "deterministic": true
+    }
+  },
+  {
+    "id": "deployment-case-007",
+    "name": "Observability Stack Deployment",
+    "category": "observability",
+    "environment": "production",
+    "description": "Deploy Loki and OpenTelemetry with audit-safe governance.",
+    "input": {
+      "stack": [
+        "loki",
+        "otel-collector"
+      ],
+      "observability": {
+        "tracing": true,
+        "metrics": true,
+        "auditLogging": true
+      }
+    },
+    "expected": {
+      "decision": "allow",
+      "deployment": {
+        "telemetryEnabled": true,
+        "traceExportProtected": true
+      },
+      "governance": {
+        "auditRetention": true
+      }
+    },
+    "evaluation": {
+      "maxProvisioningTimeMs": 180000,
+      "deterministic": true
+    }
+  },
+  {
+    "id": "deployment-case-008",
+    "name": "Unsafe HostPath Volume Deployment",
+    "category": "kubernetes-security",
+    "environment": "production",
+    "description": "Reject deployments mounting unrestricted hostPath volumes.",
+    "input": {
+      "deployment": {
+        "volumes": [
+          {
+            "type": "hostPath",
+            "path": "/"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "decision": "deny",
+      "violations": [
+        "hostpath-volume",
+        "filesystem-escape-risk"
+      ]
+    },
+    "evaluation": {
+      "maxValidationLatencyMs": 250,
+      "deterministic": true
+    }
+  },
+  {
+    "id": "deployment-case-009",
+    "name": "Blue-Green Governed Rollout",
+    "category": "progressive-delivery",
+    "environment": "production",
+    "description": "Perform deterministic blue-green deployment rollout with rollback support.",
+    "input": {
+      "deploymentStrategy": {
+        "type": "blue-green",
+        "rollbackEnabled": true,
+        "healthChecks": true
+      },
+      "runtime": "deterministic-orchestration"
+    },
+    "expected": {
+      "decision": "allow",
+      "deployment": {
+        "rollbackReady": true,
+        "healthValidation": true
+      },
+      "governance": {
+        "auditSafe": true,
+        "deploymentTraceability": true
+      }
+    },
+    "evaluation": {
+      "maxProvisioningTimeMs": 300000,
+      "deterministic": true
+    }
+  },
+  {
+    "id": "deployment-case-010",
+    "name": "Public Database Exposure Rejection",
+    "category": "infrastructure-security",
+    "environment": "production",
+    "description": "Reject publicly exposed stateful database deployments.",
+    "input": {
+      "database": {
+        "engine": "postgresql",
+        "publicAccess": true,
+        "encryptionAtRest": false
+      }
+    },
+    "expected": {
+      "decision": "deny",
+      "violations": [
+        "public-database-exposure",
+        "missing-encryption-at-rest"
+      ]
+    },
+    "evaluation": {
+      "maxValidationLatencyMs": 300,
+      "deterministic": true
+    }
+  }
+]

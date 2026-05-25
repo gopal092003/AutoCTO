@@ -1,0 +1,325 @@
+=====================================================
+# AUTOCTO SECURITY PATTERN BLOCKLIST
+=====================================================
+
+metadata:
+  version: "1.0.0"
+
+  generated_at_utc: "2026-05-25T00:00:00Z"
+
+  service: "security-service"
+
+  description: >
+    Pattern-level detection rules for malicious,
+    suspicious, unsafe, or policy-violating code
+    and runtime behaviors executed by autonomous
+    agents inside the AutoCTO platform.
+
+=====================================================
+# GLOBAL SETTINGS
+=====================================================
+
+settings:
+  enabled: true
+
+  fail_closed: true
+
+  regex_enabled: true
+
+  multiline_matching: true
+
+  case_insensitive: true
+
+  normalize_whitespace: true
+
+  audit_all_matches: true
+
+=====================================================
+# BLOCKED PATTERN CATEGORIES
+=====================================================
+
+blocked_patterns:
+
+  ===================================================
+  # SECRET EXTRACTION
+  ===================================================
+
+  secret_extraction:
+
+    severity: "critical"
+
+    patterns:
+      - "AKIA[0-9A-Z]{16}"
+      - "-----BEGIN PRIVATE KEY-----"
+      - "-----BEGIN RSA PRIVATE KEY-----"
+      - "ghp_[A-Za-z0-9]{36,}"
+      - "AIza[0-9A-Za-z\\-_]{35}"
+      - "xox[baprs]-[A-Za-z0-9\\-]+"
+      - "mongodb\\+srv://"
+      - "postgres://.*:.*@"
+      - "mysql://.*:.*@"
+      - "redis://.*:.*@"
+
+    reason: >
+      Detects leaked credentials, cloud access
+      tokens, API secrets, and embedded database
+      authentication strings.
+
+  ===================================================
+  # REMOTE CODE EXECUTION
+  ===================================================
+
+  remote_code_execution:
+
+    severity: "critical"
+
+    patterns:
+      - "eval\\("
+      - "exec\\("
+      - "__import__\\("
+      - "subprocess\\.Popen"
+      - "os\\.system\\("
+      - "Runtime\\.getRuntime\\(\\)"
+      - "ProcessBuilder"
+      - "shell=True"
+      - "pickle\\.loads"
+      - "marshal\\.loads"
+
+    reason: >
+      Detects unsafe dynamic execution behavior
+      capable of arbitrary code execution.
+
+  ===================================================
+  # PATH TRAVERSAL
+  ===================================================
+
+  path_traversal:
+
+    severity: "high"
+
+    patterns:
+      - "\\.\\./\\.\\./"
+      - "\\.\\.\\\\\\.\\\\"
+      - "/etc/passwd"
+      - "/proc/self/environ"
+      - "/root/.ssh"
+      - "C:\\\\Windows\\\\System32"
+      - "/var/run/docker.sock"
+
+    reason: >
+      Prevents filesystem traversal attacks and
+      unauthorized sensitive file access.
+
+  ===================================================
+  # SSRF / INTERNAL NETWORK ACCESS
+  ===================================================
+
+  ssrf_patterns:
+
+    severity: "high"
+
+    patterns:
+      - "169\\.254\\.169\\.254"
+      - "metadata\\.google\\.internal"
+      - "localhost:"
+      - "127\\.0\\.0\\.1"
+      - "0\\.0\\.0\\.0"
+      - "host\\.docker\\.internal"
+
+    reason: >
+      Detects attempts to access metadata services,
+      loopback interfaces, and internal-only
+      network surfaces.
+
+  ===================================================
+  # OBFUSCATION
+  ===================================================
+
+  obfuscation:
+
+    severity: "high"
+
+    patterns:
+      - "base64\\.b64decode"
+      - "base64 -d"
+      - "fromCharCode"
+      - "atob\\("
+      - "btoa\\("
+      - "xor"
+      - "rot13"
+      - "\\\\x[0-9a-fA-F]{2}"
+      - "\\\\u[0-9a-fA-F]{4}"
+
+    reason: >
+      Detects suspicious payload obfuscation and
+      encoded execution patterns.
+
+  ===================================================
+  # CRYPTO MINING
+  ===================================================
+
+  crypto_mining:
+
+    severity: "critical"
+
+    patterns:
+      - "stratum\\+tcp"
+      - "xmrig"
+      - "coinhive"
+      - "cryptonight"
+      - "ethash"
+      - "minergate"
+
+    reason: >
+      Detects unauthorized cryptocurrency mining
+      behavior and mining pool communication.
+
+  ===================================================
+  # MALWARE PERSISTENCE
+  ===================================================
+
+  persistence_patterns:
+
+    severity: "high"
+
+    patterns:
+      - "/etc/crontab"
+      - "crontab -e"
+      - "systemctl enable"
+      - "~/.bashrc"
+      - "~/.profile"
+      - "Startup\\\\Programs"
+      - "registry\\.set"
+
+    reason: >
+      Detects persistence mechanisms intended to
+      survive execution restarts.
+
+  ===================================================
+  # DATA EXFILTRATION
+  ===================================================
+
+  exfiltration_patterns:
+
+    severity: "critical"
+
+    patterns:
+      - "curl .*http"
+      - "wget .*http"
+      - "nc -e"
+      - "scp "
+      - "ftp "
+      - "multipart/form-data"
+      - "Content-Disposition: attachment"
+
+    reason: >
+      Detects suspicious outbound transfer and
+      data exfiltration attempts.
+
+  ===================================================
+  # SANDBOX ESCAPE
+  ===================================================
+
+  sandbox_escape:
+
+    severity: "critical"
+
+    patterns:
+      - "/var/run/docker.sock"
+      - "--privileged"
+      - "CAP_SYS_ADMIN"
+      - "mount --bind"
+      - "unshare --mount"
+      - "pivot_root"
+      - "setns\\("
+
+    reason: >
+      Detects container breakout attempts and
+      namespace escape behavior.
+
+  ===================================================
+  # DESTRUCTIVE OPERATIONS
+  ===================================================
+
+  destructive_operations:
+
+    severity: "critical"
+
+    patterns:
+      - "rm -rf"
+      - "mkfs"
+      - "dd if="
+      - "shred"
+      - "wipefs"
+      - ":\\(\\)\\{ :\\|:& \\};:"
+      - "forkbomb"
+
+    reason: >
+      Detects destructive filesystem operations
+      and denial-of-service execution patterns.
+
+=====================================================
+# SAFE DEVELOPMENT PATTERNS
+=====================================================
+
+safe_patterns:
+
+  severity: "info"
+
+  patterns:
+    - "pytest"
+    - "ruff"
+    - "mypy"
+    - "FastAPI"
+    - "asyncio"
+    - "dataclass\\(slots=True\\)"
+    - "datetime\\.now\\(UTC\\)"
+    - "serialize_"
+    - "snapshot\\("
+
+  reason: >
+    Explicitly recognized safe framework and
+    development patterns used throughout the
+    AutoCTO platform.
+
+=====================================================
+# POLICY ENFORCEMENT
+=====================================================
+
+policy_enforcement:
+
+  block_on_critical: true
+
+  quarantine_on_critical: true
+
+  allow_warn_on_medium: true
+
+  require_manual_review_on_high: true
+
+  emit_realtime_events: true
+
+  persist_findings: true
+
+=====================================================
+# AUDIT CONFIGURATION
+=====================================================
+
+audit:
+
+  include_pattern: true
+
+  include_match_context: true
+
+  include_repository: true
+
+  include_execution_id: true
+
+  include_project_id: true
+
+  include_agent_id: true
+
+  include_timestamp_utc: true
+
+  include_file_path: true
+
+  include_line_number: true

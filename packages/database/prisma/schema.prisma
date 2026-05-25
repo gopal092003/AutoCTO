@@ -1,0 +1,532 @@
+/* =========================================================
+ * AutoCTO Prisma Schema
+ * ========================================================= */
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+
+  url      = env("DATABASE_URL")
+
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+/* =========================================================
+ * Enums
+ * ========================================================= */
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  OWNER
+  DEVELOPER
+  OPERATOR
+  VIEWER
+  AUDITOR
+  AGENT
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+  SUSPENDED
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+  DELETED
+}
+
+enum WorkflowStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  FAILED
+  COMPLETED
+  ARCHIVED
+}
+
+enum AgentStatus {
+  IDLE
+  RUNNING
+  FAILED
+  DISABLED
+}
+
+enum DeploymentStatus {
+  PENDING
+  BUILDING
+  DEPLOYING
+  SUCCESS
+  FAILED
+  ROLLED_BACK
+}
+
+enum SecretProvider {
+  INTERNAL
+  AWS
+  GCP
+  AZURE
+  VAULT
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  EXECUTE
+  DEPLOY
+  APPROVE
+  REJECT
+}
+
+/* =========================================================
+ * Base Models
+ * ========================================================= */
+
+model Organization {
+  id String @id @default(cuid())
+
+  name String
+
+  slug String @unique
+
+  description String?
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  users User[]
+
+  projects Project[]
+
+  secrets Secret[]
+
+  auditLogs AuditLog[]
+
+  apiKeys ApiKey[]
+
+  @@index([slug])
+}
+
+model User {
+  id String @id @default(cuid())
+
+  email String @unique
+
+  username String? @unique
+
+  fullName String?
+
+  avatarUrl String?
+
+  passwordHash String
+
+  role UserRole @default(DEVELOPER)
+
+  status UserStatus @default(ACTIVE)
+
+  organizationId String?
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  lastLoginAt DateTime?
+
+  projects Project[] @relation("ProjectOwner")
+
+  sessions Session[]
+
+  apiKeys ApiKey[]
+
+  workflows Workflow[] @relation("WorkflowCreator")
+
+  deployments Deployment[] @relation("DeploymentCreator")
+
+  auditLogs AuditLog[]
+
+  @@index([email])
+
+  @@index([organizationId])
+}
+
+model Session {
+  id String @id @default(cuid())
+
+  tokenHash String @unique
+
+  userId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  ipAddress String?
+
+  userAgent String?
+
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+
+  @@index([expiresAt])
+}
+
+model ApiKey {
+  id String @id @default(cuid())
+
+  name String
+
+  keyHash String @unique
+
+  prefix String
+
+  lastUsedAt DateTime?
+
+  expiresAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  organizationId String?
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  userId String?
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+
+  @@index([userId])
+}
+
+/* =========================================================
+ * Project Models
+ * ========================================================= */
+
+model Project {
+  id String @id @default(cuid())
+
+  name String
+
+  slug String
+
+  description String?
+
+  repositoryUrl String?
+
+  branch String?
+
+  status ProjectStatus @default(ACTIVE)
+
+  metadata Json?
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  organizationId String
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  ownerId String
+
+  owner User @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  workflows Workflow[]
+
+  deployments Deployment[]
+
+  secrets Secret[]
+
+  @@unique([organizationId, slug])
+
+  @@index([organizationId])
+
+  @@index([ownerId])
+}
+
+model Workflow {
+  id String @id @default(cuid())
+
+  name String
+
+  description String?
+
+  version String @default("1.0.0")
+
+  definition Json
+
+  status WorkflowStatus @default(DRAFT)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  lastExecutedAt DateTime?
+
+  projectId String
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  createdById String
+
+  createdBy User @relation("WorkflowCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  agents Agent[]
+
+  executions WorkflowExecution[]
+
+  @@index([projectId])
+
+  @@index([createdById])
+
+  @@index([status])
+}
+
+model WorkflowExecution {
+  id String @id @default(cuid())
+
+  workflowId String
+
+  workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  status WorkflowStatus @default(DRAFT)
+
+  startedAt DateTime @default(now())
+
+  completedAt DateTime?
+
+  durationMs Int?
+
+  logs Json?
+
+  errorMessage String?
+
+  metadata Json?
+
+  @@index([workflowId])
+
+  @@index([status])
+}
+
+model Agent {
+  id String @id @default(cuid())
+
+  name String
+
+  description String?
+
+  model String
+
+  provider String
+
+  configuration Json
+
+  status AgentStatus @default(IDLE)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  workflowId String
+
+  workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  executions AgentExecution[]
+
+  @@index([workflowId])
+
+  @@index([status])
+}
+
+model AgentExecution {
+  id String @id @default(cuid())
+
+  agentId String
+
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  input Json?
+
+  output Json?
+
+  logs Json?
+
+  tokenUsage Int?
+
+  estimatedCost Float?
+
+  durationMs Int?
+
+  success Boolean @default(true)
+
+  createdAt DateTime @default(now())
+
+  @@index([agentId])
+
+  @@index([createdAt])
+}
+
+/* =========================================================
+ * Deployment Models
+ * ========================================================= */
+
+model Deployment {
+  id String @id @default(cuid())
+
+  projectId String
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  environment String
+
+  version String
+
+  commitSha String?
+
+  status DeploymentStatus @default(PENDING)
+
+  logs Json?
+
+  metadata Json?
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  completedAt DateTime?
+
+  createdById String
+
+  createdBy User @relation("DeploymentCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+
+  @@index([status])
+
+  @@index([createdById])
+}
+
+/* =========================================================
+ * Secrets & Security
+ * ========================================================= */
+
+model Secret {
+  id String @id @default(cuid())
+
+  name String
+
+  encryptedValue String
+
+  provider SecretProvider @default(INTERNAL)
+
+  description String?
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  organizationId String?
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  projectId String?
+
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+
+  @@index([projectId])
+}
+
+/* =========================================================
+ * Audit & Observability
+ * ========================================================= */
+
+model AuditLog {
+  id String @id @default(cuid())
+
+  action AuditAction
+
+  resource String
+
+  resourceId String?
+
+  metadata Json?
+
+  ipAddress String?
+
+  userAgent String?
+
+  createdAt DateTime @default(now())
+
+  organizationId String?
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  userId String?
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+
+  @@index([userId])
+
+  @@index([action])
+
+  @@index([createdAt])
+}
+
+/* =========================================================
+ * Feature Flags
+ * ========================================================= */
+
+model FeatureFlag {
+  id String @id @default(cuid())
+
+  key String @unique
+
+  description String?
+
+  enabled Boolean @default(false)
+
+  rules Json?
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+}
+
+/* =========================================================
+ * Rate Limits
+ * ========================================================= */
+
+model RateLimit {
+  id String @id @default(cuid())
+
+  identifier String
+
+  requests Int @default(0)
+
+  windowStart DateTime
+
+  createdAt DateTime @default(now())
+
+  @@unique([identifier, windowStart])
+
+  @@index([identifier])
+}

@@ -1,0 +1,592 @@
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: orchestration-engine-consumer
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka-user
+    app.kubernetes.io/component: orchestration-engine
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  authentication:
+    type: scram-sha-512
+
+  authorization:
+    type: simple
+
+    acls:
+      ######################################################################
+      # ORCHESTRATION EVENTS
+      ######################################################################
+
+      - resource:
+          type: topic
+          name: orchestration-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Write
+          - Describe
+
+      - resource:
+          type: group
+          name: orchestration-engine-group
+          patternType: literal
+
+        operations:
+          - Read
+
+      ######################################################################
+      # WORKFLOW EVENTS
+      ######################################################################
+
+      - resource:
+          type: topic
+          name: workflow-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Describe
+
+      ######################################################################
+      # DEAD LETTER QUEUE
+      ######################################################################
+
+      - resource:
+          type: topic
+          name: dead-letter-queue
+          patternType: literal
+
+        operations:
+          - Write
+          - Describe
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: workflow-engine-consumer
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka-user
+    app.kubernetes.io/component: workflow-engine
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  authentication:
+    type: scram-sha-512
+
+  authorization:
+    type: simple
+
+    acls:
+      - resource:
+          type: topic
+          name: workflow-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Write
+          - Describe
+
+      - resource:
+          type: group
+          name: workflow-engine-group
+          patternType: literal
+
+        operations:
+          - Read
+
+      - resource:
+          type: topic
+          name: orchestration-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Describe
+
+      - resource:
+          type: topic
+          name: dead-letter-queue
+          patternType: literal
+
+        operations:
+          - Write
+          - Describe
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: ai-router-consumer
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka-user
+    app.kubernetes.io/component: ai-router
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    ai.autocto.ai/provider-routing: enabled
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  authentication:
+    type: scram-sha-512
+
+  authorization:
+    type: simple
+
+    acls:
+      - resource:
+          type: topic
+          name: ai-router-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Write
+          - Describe
+
+      - resource:
+          type: group
+          name: ai-router-group
+          patternType: literal
+
+        operations:
+          - Read
+
+      - resource:
+          type: topic
+          name: observability-events
+          patternType: literal
+
+        operations:
+          - Write
+          - Describe
+
+      - resource:
+          type: topic
+          name: cost-events
+          patternType: literal
+
+        operations:
+          - Write
+          - Describe
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: audit-service-consumer
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka-user
+    app.kubernetes.io/component: audit-service
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    compliance.autocto.ai/classification: immutable-audit
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  authentication:
+    type: scram-sha-512
+
+  authorization:
+    type: simple
+
+    acls:
+      - resource:
+          type: topic
+          name: audit-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Write
+          - Describe
+          - DescribeConfigs
+
+      - resource:
+          type: group
+          name: audit-service-group
+          patternType: literal
+
+        operations:
+          - Read
+
+      - resource:
+          type: topic
+          name: security-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Describe
+
+      - resource:
+          type: topic
+          name: compliance-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Describe
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: security-service-consumer
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka-user
+    app.kubernetes.io/component: security-service
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    compliance.autocto.ai/classification: security-critical
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  authentication:
+    type: scram-sha-512
+
+  authorization:
+    type: simple
+
+    acls:
+      - resource:
+          type: topic
+          name: security-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Write
+          - Describe
+
+      - resource:
+          type: group
+          name: security-service-group
+          patternType: literal
+
+        operations:
+          - Read
+
+      - resource:
+          type: topic
+          name: audit-events
+          patternType: literal
+
+        operations:
+          - Write
+          - Describe
+
+      - resource:
+          type: topic
+          name: observability-events
+          patternType: literal
+
+        operations:
+          - Write
+          - Describe
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: sandbox-runtime-consumer
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka-user
+    app.kubernetes.io/component: sandbox-runtime
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    sandbox.autocto.ai/runtime-class: autocto-governance-runtime
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  authentication:
+    type: scram-sha-512
+
+  authorization:
+    type: simple
+
+    acls:
+      - resource:
+          type: topic
+          name: sandbox-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Write
+          - Describe
+
+      - resource:
+          type: group
+          name: sandbox-runtime-group
+          patternType: literal
+
+        operations:
+          - Read
+
+      - resource:
+          type: topic
+          name: security-events
+          patternType: literal
+
+        operations:
+          - Write
+          - Describe
+
+      - resource:
+          type: topic
+          name: observability-events
+          patternType: literal
+
+        operations:
+          - Write
+          - Describe
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: deployment-service-consumer
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka-user
+    app.kubernetes.io/component: deployment-service
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    deployment.autocto.ai/cicd-events: enabled
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  authentication:
+    type: scram-sha-512
+
+  authorization:
+    type: simple
+
+    acls:
+      - resource:
+          type: topic
+          name: deployment-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Write
+          - Describe
+
+      - resource:
+          type: group
+          name: deployment-service-group
+          patternType: literal
+
+        operations:
+          - Read
+
+      - resource:
+          type: topic
+          name: orchestration-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Describe
+
+      - resource:
+          type: topic
+          name: audit-events
+          patternType: literal
+
+        operations:
+          - Write
+          - Describe
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: observability-consumer
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka-user
+    app.kubernetes.io/component: observability
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    observability.autocto.ai/telemetry-stream: enabled
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  authentication:
+    type: scram-sha-512
+
+  authorization:
+    type: simple
+
+    acls:
+      - resource:
+          type: topic
+          name: observability-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Write
+          - Describe
+
+      - resource:
+          type: group
+          name: observability-group
+          patternType: literal
+
+        operations:
+          - Read
+
+      - resource:
+          type: topic
+          name: audit-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Describe
+
+      - resource:
+          type: topic
+          name: security-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Describe
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: compliance-service-consumer
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: kafka-user
+    app.kubernetes.io/component: compliance-service
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    compliance.autocto.ai/enforced: "true"
+
+    strimzi.io/cluster: autocto-kafka
+
+spec:
+  authentication:
+    type: scram-sha-512
+
+  authorization:
+    type: simple
+
+    acls:
+      - resource:
+          type: topic
+          name: compliance-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Write
+          - Describe
+
+      - resource:
+          type: group
+          name: compliance-service-group
+          patternType: literal
+
+        operations:
+          - Read
+
+      - resource:
+          type: topic
+          name: audit-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Describe
+
+      - resource:
+          type: topic
+          name: security-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Describe
+
+      - resource:
+          type: topic
+          name: orchestration-events
+          patternType: literal
+
+        operations:
+          - Read
+          - Describe

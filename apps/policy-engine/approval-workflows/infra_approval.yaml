@@ -1,0 +1,480 @@
+=====================================================
+# AUTOCTO INFRASTRUCTURE APPROVAL WORKFLOW
+=====================================================
+
+version: 1
+
+workflow_id: infra_approval
+
+name: "Infrastructure Approval Workflow"
+
+description: >
+  Infrastructure provisioning and infrastructure
+  mutation approval workflow for AutoCTO
+  distributed platform operations.
+
+generated_by: autocto
+
+generated_at_utc: "2026-05-25T00:00:00Z"
+
+=====================================================
+# WORKFLOW METADATA
+=====================================================
+
+metadata:
+  category: "infrastructure_governance"
+
+  framework:
+    - "SOC2"
+
+    - "ISO27001"
+
+  execution_model: "distributed"
+
+  approval_mode: "multi_stage"
+
+  infrastructure_scope:
+    - "kubernetes"
+
+    - "networking"
+
+    - "databases"
+
+    - "sandbox_runtime"
+
+    - "secrets"
+
+=====================================================
+# TRIGGERS
+=====================================================
+
+triggers:
+  - event: "infrastructure.change.requested"
+
+  - event: "terraform.plan.generated"
+
+  - event: "cluster.scale.request"
+
+  - event: "network.policy.change"
+
+  - event: "production.infrastructure.deploy"
+
+=====================================================
+# GLOBAL CONFIGURATION
+=====================================================
+
+configuration:
+  timeout_minutes: 360
+
+  auto_cancel_on_rejection: true
+
+  parallel_approvals: false
+
+  replay_protection_enabled: true
+
+  immutable_audit_logging: true
+
+  notification_dispatch_enabled: true
+
+=====================================================
+# REQUIRED ROLES
+=====================================================
+
+required_roles:
+  - "platform_admin"
+
+  - "security_admin"
+
+  - "infrastructure_admin"
+
+=====================================================
+# STAGES
+=====================================================
+
+stages:
+
+  ===================================================
+  # STAGE 1
+  # INFRASTRUCTURE VALIDATION
+  ===================================================
+
+  - stage_id: "infrastructure_validation"
+
+    name: "Infrastructure Validation"
+
+    type: "validation"
+
+    required: true
+
+    timeout_minutes: 45
+
+    approvers:
+      roles:
+        - "infrastructure_admin"
+
+        - "platform_admin"
+
+    validations:
+      - "terraform_plan_generated"
+
+      - "resource_diff_validated"
+
+      - "cost_estimation_completed"
+
+      - "resource_limit_policy_passed"
+
+      - "network_policy_validation_passed"
+
+    on_approval:
+      - action: "audit.log"
+
+      - action: "metrics.increment"
+
+    on_rejection:
+      - action: "infrastructure.block"
+
+      - action: "notification.dispatch"
+
+  ===================================================
+  # STAGE 2
+  # SECURITY GOVERNANCE
+  ===================================================
+
+  - stage_id: "security_governance"
+
+    name: "Security Governance"
+
+    type: "approval"
+
+    required: true
+
+    timeout_minutes: 90
+
+    approvers:
+      roles:
+        - "security_admin"
+
+        - "compliance_officer"
+
+    dependencies:
+      - "infrastructure_validation"
+
+    validations:
+      - "opa_policy_evaluation_passed"
+
+      - "sandbox_isolation_verified"
+
+      - "network_segmentation_verified"
+
+      - "secret_scanning_completed"
+
+      - "runtime_policy_validation_passed"
+
+      - "dangerous_operation_scan_completed"
+
+    on_approval:
+      - action: "security.audit"
+
+      - action: "notification.dispatch"
+
+    on_rejection:
+      - action: "deployment.block"
+
+      - action: "incident.create"
+
+  ===================================================
+  # STAGE 3
+  # COMPLIANCE GOVERNANCE
+  ===================================================
+
+  - stage_id: "compliance_governance"
+
+    name: "Compliance Governance"
+
+    type: "approval"
+
+    required: false
+
+    timeout_minutes: 120
+
+    approvers:
+      roles:
+        - "compliance_officer"
+
+    conditions:
+      - field: "contains_sensitive_data"
+
+        operator: "equals"
+
+        value: true
+
+    dependencies:
+      - "security_governance"
+
+    validations:
+      - "soc2_controls_passed"
+
+      - "iso27001_controls_passed"
+
+      - "gdpr_controls_passed"
+
+      - "audit_logging_enabled"
+
+      - "encryption_controls_verified"
+
+    on_approval:
+      - action: "audit.log"
+
+    on_rejection:
+      - action: "compliance.alert"
+
+      - action: "infrastructure.block"
+
+  ===================================================
+  # STAGE 4
+  # CAPACITY REVIEW
+  ===================================================
+
+  - stage_id: "capacity_review"
+
+    name: "Capacity Review"
+
+    type: "approval"
+
+    required: true
+
+    timeout_minutes: 60
+
+    approvers:
+      roles:
+        - "platform_admin"
+
+        - "infrastructure_admin"
+
+    dependencies:
+      - "infrastructure_validation"
+
+    validations:
+      - "cluster_capacity_verified"
+
+      - "database_capacity_verified"
+
+      - "storage_capacity_verified"
+
+      - "resource_quota_validation_passed"
+
+      - "high_availability_validation_passed"
+
+    on_approval:
+      - action: "capacity.reserve"
+
+      - action: "metrics.increment"
+
+    on_rejection:
+      - action: "capacity.rollback"
+
+      - action: "notification.dispatch"
+
+  ===================================================
+  # STAGE 5
+  # FINAL AUTHORIZATION
+  ===================================================
+
+  - stage_id: "final_authorization"
+
+    name: "Final Infrastructure Authorization"
+
+    type: "approval"
+
+    required: true
+
+    timeout_minutes: 30
+
+    approvers:
+      roles:
+        - "platform_admin"
+
+    dependencies:
+      - "security_governance"
+
+      - "capacity_review"
+
+    validations:
+      - "all_required_stages_completed"
+
+      - "deployment_signature_verified"
+
+      - "immutable_artifact_verified"
+
+      - "rollback_strategy_verified"
+
+    on_approval:
+      - action: "infrastructure.deploy"
+
+      - action: "audit.log"
+
+      - action: "notification.dispatch"
+
+      - action: "workflow.dispatch"
+
+    on_rejection:
+      - action: "deployment.abort"
+
+      - action: "incident.create"
+
+=====================================================
+# FAILURE HANDLING
+=====================================================
+
+failure_handling:
+  retry_enabled: true
+
+  max_retries: 5
+
+  retry_backoff_seconds: 20
+
+  escalation_enabled: true
+
+  escalation_roles:
+    - "platform_admin"
+
+    - "security_admin"
+
+=====================================================
+# POLICY INTEGRATIONS
+=====================================================
+
+policy_integrations:
+  execution_policies:
+    - "dangerous_ops"
+
+    - "resource_limits"
+
+    - "agent_permissions"
+
+  ai_policies:
+    - "model_usage"
+
+    - "prompt_governance"
+
+    - "output_validation"
+
+  compliance_policies:
+    - "soc2_controls"
+
+    - "gdpr_rules"
+
+    - "iso27001_controls"
+
+=====================================================
+# AUDIT LOGGING
+=====================================================
+
+audit_logging:
+  enabled: true
+
+  immutable_logs: true
+
+  include_execution_metadata: true
+
+  include_approval_comments: true
+
+  include_policy_decisions: true
+
+  retention_days: 730
+
+=====================================================
+# OBSERVABILITY
+=====================================================
+
+observability:
+  tracing_enabled: true
+
+  metrics_enabled: true
+
+  structured_logging_enabled: true
+
+  export_runtime_events: true
+
+  export_security_events: true
+
+=====================================================
+# SECURITY SETTINGS
+=====================================================
+
+security:
+  tamper_detection_enabled: true
+
+  signature_validation_enabled: true
+
+  encrypted_metadata_enabled: true
+
+  replay_attack_protection_enabled: true
+
+  mandatory_policy_enforcement: true
+
+=====================================================
+# NOTIFICATIONS
+=====================================================
+
+notifications:
+  channels:
+    - "websocket"
+
+    - "email"
+
+    - "slack"
+
+  events:
+    - "approval_requested"
+
+    - "approval_completed"
+
+    - "approval_rejected"
+
+    - "infrastructure_deployed"
+
+    - "security_violation_detected"
+
+=====================================================
+# RUNTIME SETTINGS
+=====================================================
+
+runtime:
+  orchestration_engine: "autocto-orchestration-engine"
+
+  execution_mode: "distributed"
+
+  checkpointing_enabled: true
+
+  replay_support_enabled: true
+
+  state_persistence_enabled: true
+
+=====================================================
+# RECOVERY STRATEGY
+=====================================================
+
+recovery:
+  rollback_enabled: true
+
+  automatic_rollback_on_failure: true
+
+  infrastructure_snapshotting_enabled: true
+
+  disaster_recovery_enabled: true
+
+=====================================================
+# DIAGNOSTICS
+=====================================================
+
+diagnostics:
+  snapshot_enabled: true
+
+  execution_trace_enabled: true
+
+  workflow_replay_enabled: true
+
+  infrastructure_diff_export_enabled: true
+
+  policy_decision_export_enabled: true

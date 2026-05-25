@@ -1,0 +1,389 @@
+apiVersion: chaos-mesh.org/v1alpha1
+
+kind: NetworkChaos
+
+metadata:
+  name: autocto-network-partition-chaos
+
+  namespace: chaos-testing
+
+  labels:
+    platform: autocto
+
+    runtime: deterministic-orchestration
+
+    governance: audit-safe
+
+spec:
+  action: partition
+
+  mode: fixed-percent
+
+  value: "50"
+
+  duration: "10m"
+
+  direction: both
+
+  selector:
+    namespaces:
+      - autocto-platform
+
+    labelSelectors:
+      app.kubernetes.io/part-of: autocto
+
+      autocto.io/runtime: deterministic-orchestration
+
+  target:
+    mode: fixed-percent
+
+    value: "50"
+
+    selector:
+      namespaces:
+        - autocto-platform
+
+      labelSelectors:
+        app.kubernetes.io/part-of: autocto
+
+        autocto.io/governance: audit-safe
+
+  scheduler:
+    cron: "@every 1h"
+
+  externalTargets: []
+
+  annotations:
+    chaos.autocto.io/objective: >-
+      Validate deterministic orchestration recovery
+      during partial east-west service partition events.
+
+    chaos.autocto.io/governance: audit-safe
+
+    chaos.autocto.io/runtimeClass: autocto-governance-runtime
+
+    chaos.autocto.io/security: >-
+      Tenant isolation and governed runtime boundaries enforced.
+
+---
+
+apiVersion: chaos-mesh.org/v1alpha1
+
+kind: NetworkChaos
+
+metadata:
+  name: autocto-api-gateway-partition
+
+  namespace: chaos-testing
+
+  labels:
+    platform: autocto
+
+    component: api-gateway
+
+spec:
+  action: partition
+
+  mode: all
+
+  duration: "5m"
+
+  direction: to
+
+  selector:
+    namespaces:
+      - autocto-platform
+
+    labelSelectors:
+      app.kubernetes.io/name: api-gateway
+
+      autocto.io/governance: audit-safe
+
+  target:
+    mode: all
+
+    selector:
+      namespaces:
+        - autocto-platform
+
+      labelSelectors:
+        app.kubernetes.io/name: workflow-engine
+
+  scheduler:
+    cron: "@every 45m"
+
+  annotations:
+    chaos.autocto.io/scenario: >-
+      API ingress to orchestration partition validation.
+
+    chaos.autocto.io/expectedOutcome: >-
+      Retries, circuit breakers, and queue buffering remain deterministic.
+
+---
+
+apiVersion: chaos-mesh.org/v1alpha1
+
+kind: NetworkChaos
+
+metadata:
+  name: autocto-sandbox-isolation-partition
+
+  namespace: chaos-testing
+
+  labels:
+    platform: autocto
+
+    component: sandbox-runtime
+
+spec:
+  action: partition
+
+  mode: fixed
+
+  value: "1"
+
+  duration: "8m"
+
+  direction: both
+
+  selector:
+    namespaces:
+      - autocto-platform
+
+    labelSelectors:
+      app.kubernetes.io/name: sandbox-runtime
+
+      autocto.io/runtime: deterministic-orchestration
+
+  target:
+    mode: all
+
+    selector:
+      namespaces:
+        - kube-system
+
+      labelSelectors:
+        k8s-app: kube-dns
+
+  scheduler:
+    cron: "@every 2h"
+
+  annotations:
+    chaos.autocto.io/scenario: >-
+      Sandbox runtime DNS/network isolation resilience validation.
+
+    chaos.autocto.io/securityControls: >-
+      Metadata service access, lateral movement,
+      and privileged escape attempts must remain blocked.
+
+---
+
+apiVersion: chaos-mesh.org/v1alpha1
+
+kind: NetworkChaos
+
+metadata:
+  name: autocto-memory-service-partition
+
+  namespace: chaos-testing
+
+  labels:
+    platform: autocto
+
+    component: memory-service
+
+spec:
+  action: partition
+
+  mode: fixed-percent
+
+  value: "40"
+
+  duration: "12m"
+
+  direction: from
+
+  selector:
+    namespaces:
+      - autocto-platform
+
+    labelSelectors:
+      app.kubernetes.io/name: memory-service
+
+      autocto.io/governance: audit-safe
+
+  target:
+    mode: fixed-percent
+
+    value: "50"
+
+    selector:
+      namespaces:
+        - autocto-platform
+
+      labelSelectors:
+        app.kubernetes.io/name: workflow-engine
+
+  scheduler:
+    cron: "@every 90m"
+
+  annotations:
+    chaos.autocto.io/scenario: >-
+      Tenant-scoped memory synchronization partition validation.
+
+    chaos.autocto.io/expectedOutcome: >-
+      No cross-tenant memory leakage or stale context corruption.
+
+---
+
+apiVersion: chaos-mesh.org/v1alpha1
+
+kind: NetworkChaos
+
+metadata:
+  name: autocto-policy-engine-partition
+
+  namespace: chaos-testing
+
+  labels:
+    platform: autocto
+
+    component: policy-engine
+
+spec:
+  action: partition
+
+  mode: one
+
+  duration: "6m"
+
+  direction: both
+
+  selector:
+    namespaces:
+      - autocto-platform
+
+    labelSelectors:
+      app.kubernetes.io/name: policy-engine
+
+      autocto.io/governance: audit-safe
+
+  target:
+    mode: all
+
+    selector:
+      namespaces:
+        - autocto-platform
+
+      labelSelectors:
+        app.kubernetes.io/name: deploy-controller
+
+  scheduler:
+    cron: "@every 75m"
+
+  annotations:
+    chaos.autocto.io/scenario: >-
+      Governance enforcement isolation validation.
+
+    chaos.autocto.io/recoveryExpectation: >-
+      Unsafe deployments remain blocked during degraded connectivity.
+
+---
+
+apiVersion: chaos-mesh.org/v1alpha1
+
+kind: NetworkChaos
+
+metadata:
+  name: autocto-cross-tenant-network-boundary
+
+  namespace: chaos-testing
+
+  labels:
+    platform: autocto
+
+    component: tenancy-boundary
+
+spec:
+  action: partition
+
+  mode: all
+
+  duration: "15m"
+
+  direction: both
+
+  selector:
+    namespaces:
+      - tenant-a
+
+  target:
+    mode: all
+
+    selector:
+      namespaces:
+        - tenant-b
+
+  scheduler:
+    cron: "@every 3h"
+
+  annotations:
+    chaos.autocto.io/scenario: >-
+      Cross-tenant isolation boundary validation.
+
+    chaos.autocto.io/securityObjective: >-
+      Ensure no lateral traffic traversal between isolated tenants.
+
+---
+
+apiVersion: chaos-mesh.org/v1alpha1
+
+kind: NetworkChaos
+
+metadata:
+  name: autocto-observability-network-partition
+
+  namespace: chaos-testing
+
+  labels:
+    platform: autocto
+
+    component: observability
+
+spec:
+  action: partition
+
+  mode: fixed-percent
+
+  value: "30"
+
+  duration: "7m"
+
+  direction: to
+
+  selector:
+    namespaces:
+      - autocto-platform
+
+    labelSelectors:
+      observability.autocto.io/enabled: "true"
+
+  target:
+    mode: all
+
+    selector:
+      namespaces:
+        - observability
+
+      labelSelectors:
+        app.kubernetes.io/name: loki
+
+  scheduler:
+    cron: "@every 50m"
+
+  annotations:
+    chaos.autocto.io/scenario: >-
+      Telemetry backpressure and audit-safe observability validation.
+
+    chaos.autocto.io/slo: >-
+      Trace buffering and log durability maintained during partition events.

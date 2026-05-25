@@ -1,0 +1,126 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: autocto-cost-service
+  namespace: observability
+  labels:
+    app.kubernetes.io/name: autocto-cost-service
+    app.kubernetes.io/component: cost-analytics
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9096"
+    prometheus.io/path: "/metrics"
+spec:
+  type: ClusterIP
+
+  selector:
+    app.kubernetes.io/name: autocto-cost-service
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: http
+
+    - name: metrics
+      protocol: TCP
+      port: 9096
+      targetPort: metrics
+
+  sessionAffinity: None
+
+  internalTrafficPolicy: Cluster
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: autocto-cost-service-headless
+  namespace: observability
+  labels:
+    app.kubernetes.io/name: autocto-cost-service
+    app.kubernetes.io/component: cost-analytics
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  clusterIP: None
+
+  publishNotReadyAddresses: false
+
+  selector:
+    app.kubernetes.io/name: autocto-cost-service
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: http
+
+    - name: metrics
+      protocol: TCP
+      port: 9096
+      targetPort: metrics
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: autocto-cost-service-internal
+  namespace: observability
+  labels:
+    app.kubernetes.io/name: autocto-cost-service
+    app.kubernetes.io/component: cost-analytics
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: "nlb-ip"
+    service.beta.kubernetes.io/aws-load-balancer-scheme: "internal"
+    service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+spec:
+  type: LoadBalancer
+
+  selector:
+    app.kubernetes.io/name: autocto-cost-service
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: http
+
+  internalTrafficPolicy: Cluster
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: autocto-cost-service-metrics
+  namespace: observability
+  labels:
+    app.kubernetes.io/name: autocto-cost-service-metrics
+    app.kubernetes.io/component: observability
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9096"
+spec:
+  type: ClusterIP
+
+  selector:
+    app.kubernetes.io/name: autocto-cost-service
+
+  ports:
+    - name: metrics
+      protocol: TCP
+      port: 9096
+      targetPort: metrics

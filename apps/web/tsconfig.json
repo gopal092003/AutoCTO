@@ -1,0 +1,127 @@
+{
+  "extends": "../../packages/config/typescript/nextjs.json",
+  "compilerOptions": {
+    "target": "ES2022",
+
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "es2022"
+    ],
+
+    "allowJs": false,
+
+    "skipLibCheck": true,
+
+    "strict": true,
+
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+
+    "forceConsistentCasingInFileNames": true,
+
+    "noEmit": true,
+
+    "esModuleInterop": true,
+
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+
+    "resolveJsonModule": true,
+
+    "isolatedModules": true,
+
+    "jsx": "preserve",
+
+    "incremental": true,
+
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+
+    "baseUrl": ".",
+
+    "paths": {
+      "@/*": [
+        "./*"
+      ],
+
+      "@/app/*": [
+        "./app/*"
+      ],
+
+      "@/components/*": [
+        "./components/*"
+      ],
+
+      "@/lib/*": [
+        "./lib/*"
+      ],
+
+      "@/store/*": [
+        "./store/*"
+      ],
+
+      "@/styles/*": [
+        "./styles/*"
+      ],
+
+      "@/types/*": [
+        "./types/*"
+      ],
+
+      "@autocto/types": [
+        "../../packages/types/src"
+      ],
+
+      "@autocto/constants": [
+        "../../packages/constants/src"
+      ],
+
+      "@autocto/utils": [
+        "../../packages/utils/src"
+      ],
+
+      "@autocto/logger": [
+        "../../packages/logger/src"
+      ],
+
+      "@autocto/ui": [
+        "../../packages/ui/src"
+      ],
+
+      "@autocto/auth": [
+        "../../packages/auth/src"
+      ],
+
+      "@autocto/sdk": [
+        "../../packages/sdk/src"
+      ],
+
+      "@autocto/telemetry": [
+        "../../packages/telemetry/src"
+      ]
+    },
+
+    "types": [
+      "node"
+    ]
+  },
+
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts"
+  ],
+
+  "exclude": [
+    "node_modules",
+    ".next",
+    "dist",
+    "coverage"
+  ]
+}

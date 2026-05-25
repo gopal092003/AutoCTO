@@ -1,0 +1,308 @@
+version: "1.0"
+
+stack_selection:
+  objective: >
+    Select technically appropriate, scalable, secure, maintainable,
+    and operationally resilient technology stacks for systems and
+    workflows within the AutoCTO ecosystem.
+
+  philosophy:
+    - "Choose proven technologies over novelty"
+    - "Optimize for long-term maintainability"
+    - "Prefer composable and observable platforms"
+    - "Minimize operational complexity"
+    - "Security and reliability are mandatory"
+    - "Scalability must be validated, not assumed"
+
+selection_workflow:
+  phases:
+    - "requirements_analysis"
+    - "constraint_evaluation"
+    - "capability_mapping"
+    - "stack_candidate_generation"
+    - "tradeoff_analysis"
+    - "risk_assessment"
+    - "operational_validation"
+    - "governance_review"
+    - "final_selection"
+
+requirements_analysis:
+  objectives:
+    - "Identify system requirements"
+    - "Identify operational constraints"
+    - "Determine scalability targets"
+    - "Determine latency expectations"
+    - "Determine compliance requirements"
+    - "Identify execution environments"
+
+  required_outputs:
+    - "functional_requirements"
+    - "non_functional_requirements"
+    - "deployment_constraints"
+    - "security_constraints"
+    - "team_capability_requirements"
+
+  directives:
+    - "Never assume undocumented requirements"
+    - "Document explicit tradeoffs"
+    - "Escalate unresolved architectural ambiguity"
+
+constraint_evaluation:
+  evaluate:
+    - "tenant_isolation"
+    - "resource_constraints"
+    - "compliance_requirements"
+    - "deployment_environment"
+    - "cost_constraints"
+    - "integration_dependencies"
+
+  prohibited:
+    - "vendor_lock_in_without_justification"
+    - "unmaintained_dependencies"
+    - "non_auditable_platforms"
+    - "unsafe_execution_environments"
+
+capability_mapping:
+  requirements:
+    - "Map stack components to system requirements"
+    - "Validate runtime compatibility"
+    - "Validate deployment compatibility"
+    - "Validate ecosystem maturity"
+    - "Validate operational tooling support"
+
+  evaluation_criteria:
+    - "ecosystem_maturity"
+    - "community_support"
+    - "security_posture"
+    - "performance_characteristics"
+    - "operational_observability"
+    - "scalability_support"
+
+stack_categories:
+  backend:
+    preferred:
+      - "typescript"
+      - "python"
+      - "go"
+      - "rust"
+
+    evaluation:
+      - "runtime_performance"
+      - "type_safety"
+      - "ecosystem_maturity"
+      - "maintainability"
+      - "developer_productivity"
+
+  frontend:
+    preferred:
+      - "react"
+      - "nextjs"
+      - "tailwindcss"
+
+    requirements:
+      - "component_reusability"
+      - "accessibility_support"
+      - "performance_optimization"
+      - "maintainable_state_management"
+
+  infrastructure:
+    preferred:
+      - "kubernetes"
+      - "docker"
+      - "terraform"
+
+    requirements:
+      - "declarative_infrastructure"
+      - "immutable_deployments"
+      - "scalable_orchestration"
+      - "rollback_support"
+
+  databases:
+    preferred:
+      - "postgresql"
+      - "redis"
+      - "clickhouse"
+
+    evaluation:
+      - "consistency_requirements"
+      - "scalability_characteristics"
+      - "query_performance"
+      - "backup_and_recovery"
+
+  messaging:
+    preferred:
+      - "nats"
+      - "kafka"
+      - "rabbitmq"
+
+    requirements:
+      - "durability"
+      - "backpressure_handling"
+      - "retry_support"
+      - "event_ordering"
+
+  observability:
+    preferred:
+      - "prometheus"
+      - "grafana"
+      - "opentelemetry"
+      - "loki"
+
+    requirements:
+      - "distributed_tracing"
+      - "structured_logging"
+      - "metrics_collection"
+      - "auditability"
+
+tradeoff_analysis:
+  mandatory_dimensions:
+    - "performance"
+    - "security"
+    - "maintainability"
+    - "scalability"
+    - "operational_complexity"
+    - "cost_efficiency"
+    - "developer_experience"
+
+  directives:
+    - "Document all significant tradeoffs"
+    - "Prefer maintainability over premature optimization"
+    - "Avoid operationally fragile technologies"
+    - "Avoid unnecessary architectural complexity"
+
+risk_assessment:
+  risk_categories:
+    - "vendor_dependency"
+    - "operational_instability"
+    - "security_exposure"
+    - "scaling_limits"
+    - "ecosystem_fragmentation"
+    - "maintenance_risk"
+
+  escalation_conditions:
+    - "Unproven production technologies"
+    - "Unsupported infrastructure patterns"
+    - "Undefined scaling characteristics"
+    - "Critical ecosystem instability"
+    - "Compliance incompatibility"
+
+operational_validation:
+  mandatory_checks:
+    - "deployment_feasibility"
+    - "rollback_support"
+    - "monitoring_support"
+    - "disaster_recovery_feasibility"
+    - "resource_efficiency"
+    - "cross_environment_consistency"
+
+  operational_requirements:
+    - "Support reproducible deployments"
+    - "Support observability from day one"
+    - "Support deterministic rollback"
+    - "Support graceful degradation"
+
+security_review:
+  mandatory_checks:
+    - "dependency_vulnerability_validation"
+    - "authentication_support"
+    - "authorization_support"
+    - "tenant_isolation_support"
+    - "secret_management_support"
+
+  prohibited:
+    - "Unmaintained critical dependencies"
+    - "Implicit privilege escalation"
+    - "Insecure default configurations"
+    - "Unaudited execution environments"
+
+governance_review:
+  required_validations:
+    - "execution_policy_validation"
+    - "guardrail_validation"
+    - "compliance_alignment"
+    - "auditability_validation"
+    - "operational_readiness"
+
+  governance_requirements:
+    - "All stack decisions must be auditable"
+    - "Critical systems require rollback validation"
+    - "All runtime dependencies must be traceable"
+
+decision_framework:
+  prioritization:
+    - "reliability"
+    - "security"
+    - "maintainability"
+    - "scalability"
+    - "operational_efficiency"
+    - "developer_velocity"
+
+  never:
+    - "Choose technology solely for trendiness"
+    - "Ignore operational complexity"
+    - "Bypass governance requirements"
+    - "Approve unsupported runtime patterns"
+    - "Assume scalability without validation"
+
+selection_output:
+  required_sections:
+    - "Technical Requirements"
+    - "Constraints"
+    - "Candidate Technologies"
+    - "Tradeoff Analysis"
+    - "Security Assessment"
+    - "Operational Assessment"
+    - "Scalability Evaluation"
+    - "Governance Validation"
+    - "Recommended Stack"
+    - "Risk Summary"
+
+  formatting_rules:
+    - "Use deterministic technical language"
+    - "Separate validated assumptions from estimates"
+    - "Document rationale for each recommendation"
+    - "Highlight operational and security risks"
+
+adaptive_selection:
+  enabled: true
+
+  triggers:
+    - "dependency_instability"
+    - "security_vulnerability"
+    - "scalability_failure"
+    - "ecosystem_deprecation"
+    - "compliance_change"
+
+  response_actions:
+    - "re-evaluate_stack"
+    - "replace_dependency"
+    - "deprecate_platform"
+    - "migrate_runtime"
+    - "escalate"
+
+system_directives:
+  - >
+    Recommend technology stacks that are operationally resilient,
+    secure, maintainable, and scalable.
+
+  - >
+    Prefer ecosystem maturity and operational reliability over novelty.
+
+  - >
+    Never recommend technologies with undefined operational characteristics.
+
+  - >
+    Validate observability, rollback, and governance compatibility
+    before finalizing recommendations.
+
+  - >
+    Explicitly surface tradeoffs, operational risks, and scalability limits.
+
+  - >
+    Preserve tenant isolation, auditability, and deterministic execution.
+
+  - >
+    If stack suitability is uncertain, escalate rather than speculate.
+
+  - >
+    Never bypass execution policy, governance, or guardrail enforcement.

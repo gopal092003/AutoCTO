@@ -1,0 +1,394 @@
+=====================================================
+# AUTOCTO DEPLOYMENT APPROVAL WORKFLOW
+=====================================================
+
+version: 1
+
+workflow_id: deployment_approval
+
+name: "Deployment Approval Workflow"
+
+description: >
+  Multi-stage deployment approval workflow
+  for AutoCTO production deployment governance.
+
+generated_by: autocto
+
+generated_at_utc: "2026-05-25T00:00:00Z"
+
+=====================================================
+# WORKFLOW METADATA
+=====================================================
+
+metadata:
+  category: "deployment_governance"
+
+  framework:
+    - "SOC2"
+
+    - "ISO27001"
+
+  environment_support:
+    - "staging"
+
+    - "production"
+
+  approval_mode: "multi_stage"
+
+  execution_model: "async"
+
+=====================================================
+# TRIGGERS
+=====================================================
+
+triggers:
+  - event: "deployment.requested"
+
+  - event: "release.candidate.created"
+
+  - event: "production.deploy.request"
+
+=====================================================
+# GLOBAL CONFIGURATION
+=====================================================
+
+configuration:
+  timeout_minutes: 240
+
+  auto_cancel_on_rejection: true
+
+  parallel_approvals: false
+
+  audit_logging_enabled: true
+
+  notifications_enabled: true
+
+  replay_protection_enabled: true
+
+=====================================================
+# REQUIRED ROLES
+=====================================================
+
+required_roles:
+  - "deployment_manager"
+
+  - "security_admin"
+
+  - "platform_admin"
+
+=====================================================
+# APPROVAL STAGES
+=====================================================
+
+stages:
+
+  ===================================================
+  # STAGE 1
+  # SECURITY REVIEW
+  ===================================================
+
+  - stage_id: "security_review"
+
+    name: "Security Review"
+
+    type: "approval"
+
+    required: true
+
+    timeout_minutes: 60
+
+    approvers:
+      roles:
+        - "security_admin"
+
+        - "compliance_officer"
+
+    conditions:
+      - field: "environment"
+
+        operator: "equals"
+
+        value: "production"
+
+    validations:
+      - "security_scan_passed"
+
+      - "sbom_generated"
+
+      - "vulnerability_scan_completed"
+
+      - "policy_evaluation_passed"
+
+    on_approval:
+      - action: "notification.dispatch"
+
+      - action: "audit.log"
+
+    on_rejection:
+      - action: "deployment.block"
+
+      - action: "incident.create"
+
+  ===================================================
+  # STAGE 2
+  # PLATFORM REVIEW
+  ===================================================
+
+  - stage_id: "platform_review"
+
+    name: "Platform Review"
+
+    type: "approval"
+
+    required: true
+
+    timeout_minutes: 90
+
+    approvers:
+      roles:
+        - "platform_admin"
+
+        - "deployment_manager"
+
+    dependencies:
+      - "security_review"
+
+    validations:
+      - "resource_capacity_validated"
+
+      - "rollback_strategy_present"
+
+      - "sandbox_validation_completed"
+
+      - "runtime_policy_passed"
+
+    on_approval:
+      - action: "deployment.queue"
+
+      - action: "metrics.increment"
+
+    on_rejection:
+      - action: "deployment.pause"
+
+      - action: "notification.dispatch"
+
+  ===================================================
+  # STAGE 3
+  # COMPLIANCE REVIEW
+  ===================================================
+
+  - stage_id: "compliance_review"
+
+    name: "Compliance Review"
+
+    type: "approval"
+
+    required: false
+
+    timeout_minutes: 120
+
+    approvers:
+      roles:
+        - "compliance_officer"
+
+    conditions:
+      - field: "contains_sensitive_data"
+
+        operator: "equals"
+
+        value: true
+
+    dependencies:
+      - "security_review"
+
+    validations:
+      - "gdpr_validation_passed"
+
+      - "soc2_validation_passed"
+
+      - "iso27001_validation_passed"
+
+    on_approval:
+      - action: "audit.log"
+
+    on_rejection:
+      - action: "deployment.block"
+
+      - action: "compliance.alert"
+
+  ===================================================
+  # STAGE 4
+  # FINAL DEPLOYMENT AUTHORIZATION
+  ===================================================
+
+  - stage_id: "deployment_authorization"
+
+    name: "Deployment Authorization"
+
+    type: "approval"
+
+    required: true
+
+    timeout_minutes: 30
+
+    approvers:
+      roles:
+        - "deployment_manager"
+
+    dependencies:
+      - "security_review"
+
+      - "platform_review"
+
+    validations:
+      - "all_required_stages_completed"
+
+      - "deployment_artifact_verified"
+
+      - "release_signature_verified"
+
+    on_approval:
+      - action: "deployment.execute"
+
+      - action: "audit.log"
+
+      - action: "notification.dispatch"
+
+    on_rejection:
+      - action: "deployment.abort"
+
+=====================================================
+# FAILURE HANDLING
+=====================================================
+
+failure_handling:
+  retry_enabled: true
+
+  max_retries: 3
+
+  retry_backoff_seconds: 15
+
+  escalation_enabled: true
+
+  escalation_roles:
+    - "platform_admin"
+
+    - "security_admin"
+
+=====================================================
+# AUDIT LOGGING
+=====================================================
+
+audit_logging:
+  enabled: true
+
+  include_metadata: true
+
+  include_review_comments: true
+
+  include_execution_trace: true
+
+  retention_days: 365
+
+=====================================================
+# NOTIFICATIONS
+=====================================================
+
+notifications:
+  channels:
+    - "websocket"
+
+    - "email"
+
+    - "slack"
+
+  events:
+    - "approval_requested"
+
+    - "approval_completed"
+
+    - "approval_rejected"
+
+    - "deployment_authorized"
+
+    - "deployment_blocked"
+
+=====================================================
+# POLICY INTEGRATIONS
+=====================================================
+
+policy_integrations:
+  execution_policies:
+    - "dangerous_ops"
+
+    - "resource_limits"
+
+    - "agent_permissions"
+
+  ai_policies:
+    - "model_usage"
+
+    - "prompt_governance"
+
+    - "output_validation"
+
+  compliance_policies:
+    - "soc2_controls"
+
+    - "gdpr_rules"
+
+    - "iso27001_controls"
+
+=====================================================
+# OBSERVABILITY
+=====================================================
+
+observability:
+  metrics_enabled: true
+
+  tracing_enabled: true
+
+  structured_logging_enabled: true
+
+  export_workflow_events: true
+
+=====================================================
+# RUNTIME SETTINGS
+=====================================================
+
+runtime:
+  orchestration_engine: "autocto-orchestration-engine"
+
+  execution_mode: "distributed"
+
+  state_persistence: "enabled"
+
+  replay_support: true
+
+  checkpointing_enabled: true
+
+=====================================================
+# SECURITY SETTINGS
+=====================================================
+
+security:
+  signature_validation_enabled: true
+
+  tamper_detection_enabled: true
+
+  immutable_audit_logs: true
+
+  encrypted_approval_metadata: true
+
+=====================================================
+# DIAGNOSTICS
+=====================================================
+
+diagnostics:
+  snapshot_enabled: true
+
+  execution_trace_enabled: true
+
+  workflow_replay_enabled: true
+
+  policy_decision_export_enabled: true

@@ -1,0 +1,170 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: autocto-orchestration-engine
+  namespace: workflows
+ labels:
+    app.kubernetes.io/name: autocto-orchestration-engine
+    app.kubernetes.io/component: workflow-runtime
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: autocto-orchestration-engine
+
+  minReplicas: 4
+
+  maxReplicas: 20
+
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60
+
+      selectPolicy: Max
+
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 60
+
+        - type: Pods
+          value: 4
+          periodSeconds: 60
+
+    scaleDown:
+      stabilizationWindowSeconds: 300
+
+      selectPolicy: Min
+
+      policies:
+        - type: Percent
+          value: 25
+          periodSeconds: 120
+
+        - type: Pods
+          value: 2
+          periodSeconds: 120
+
+  metrics:
+    - type: Resource
+
+      resource:
+        name: cpu
+
+        target:
+          type: Utilization
+          averageUtilization: 70
+
+    - type: Resource
+
+      resource:
+        name: memory
+
+        target:
+          type: Utilization
+          averageUtilization: 75
+
+    - type: Pods
+
+      pods:
+        metric:
+          name: workflow_active_executions
+
+        target:
+          type: AverageValue
+          averageValue: "25"
+
+    - type: Pods
+
+      pods:
+        metric:
+          name: workflow_queue_depth
+
+        target:
+          type: AverageValue
+          averageValue: "50"
+
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: autocto-orchestration-engine-workers
+  namespace: workflows
+  labels:
+    app.kubernetes.io/name: autocto-orchestration-engine-workers
+    app.kubernetes.io/component: workflow-runtime
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: autocto-orchestration-engine
+
+  minReplicas: 4
+
+  maxReplicas: 24
+
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 30
+
+      selectPolicy: Max
+
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 60
+
+        - type: Pods
+          value: 6
+          periodSeconds: 60
+
+    scaleDown:
+      stabilizationWindowSeconds: 420
+
+      selectPolicy: Min
+
+      policies:
+        - type: Percent
+          value: 20
+          periodSeconds: 180
+
+        - type: Pods
+          value: 1
+          periodSeconds: 180
+
+  metrics:
+    - type: Object
+
+      object:
+        metric:
+          name: orchestration_runtime_latency_seconds
+
+        describedObject:
+          apiVersion: v1
+          kind: Service
+          name: autocto-orchestration-engine
+
+        target:
+          type: Value
+          value: "2"
+
+    - type: Object
+
+      object:
+        metric:
+          name: orchestration_failed_workflows_total
+
+        describedObject:
+          apiVersion: v1
+          kind: Service
+          name: autocto-orchestration-engine
+
+        target:
+          type: Value
+          value: "10"

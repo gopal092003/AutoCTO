@@ -1,0 +1,263 @@
+=====================================================
+# AUTOCTO SANDBOX MEMORY LIMITS
+=====================================================
+
+version: 1
+
+generated_by: autocto
+
+generated_at_utc: "2026-05-25T00:00:00Z"
+
+=====================================================
+# GLOBAL DEFAULTS
+=====================================================
+
+defaults:
+  memory_limit_mb: 2048
+
+  memory_swap_limit_mb: 2048
+
+  memory_reservation_mb: 512
+
+  kernel_memory_limit_mb: 256
+
+  oom_kill_disable: false
+
+  swappiness: 0
+
+  transparent_hugepages_enabled: false
+
+  memory_accounting_enabled: true
+
+=====================================================
+# RUNTIME PROFILES
+=====================================================
+
+profiles:
+
+  minimal:
+    description: >
+      Lightweight runtime profile for
+      isolated utility execution.
+
+    memory_limit_mb: 512
+
+    memory_swap_limit_mb: 512
+
+    memory_reservation_mb: 128
+
+    kernel_memory_limit_mb: 64
+
+    max_heap_mb: 256
+
+    max_stack_mb: 16
+
+    max_shared_memory_mb: 64
+
+    oom_score_adjust: 500
+
+  standard:
+    description: >
+      Standard autonomous execution
+      runtime memory profile.
+
+    memory_limit_mb: 2048
+
+    memory_swap_limit_mb: 2048
+
+    memory_reservation_mb: 512
+
+    kernel_memory_limit_mb: 256
+
+    max_heap_mb: 1024
+
+    max_stack_mb: 64
+
+    max_shared_memory_mb: 256
+
+    oom_score_adjust: 250
+
+  high_performance:
+    description: >
+      High memory runtime profile for
+      large builds and analysis tasks.
+
+    memory_limit_mb: 4096
+
+    memory_swap_limit_mb: 4096
+
+    memory_reservation_mb: 1024
+
+    kernel_memory_limit_mb: 512
+
+    max_heap_mb: 3072
+
+    max_stack_mb: 128
+
+    max_shared_memory_mb: 512
+
+    oom_score_adjust: 100
+
+  isolated_build:
+    description: >
+      Dedicated isolated build runtime
+      profile for large repositories.
+
+    memory_limit_mb: 8192
+
+    memory_swap_limit_mb: 8192
+
+    memory_reservation_mb: 2048
+
+    kernel_memory_limit_mb: 1024
+
+    max_heap_mb: 6144
+
+    max_stack_mb: 256
+
+    max_shared_memory_mb: 1024
+
+    oom_score_adjust: 50
+
+=====================================================
+# EXECUTION CLASS LIMITS
+=====================================================
+
+execution_classes:
+
+  linting:
+    memory_limit_mb: 512
+
+    max_heap_mb: 256
+
+    timeout_seconds: 300
+
+  testing:
+    memory_limit_mb: 2048
+
+    max_heap_mb: 1024
+
+    timeout_seconds: 1200
+
+  compilation:
+    memory_limit_mb: 4096
+
+    max_heap_mb: 3072
+
+    timeout_seconds: 1800
+
+  static_analysis:
+    memory_limit_mb: 3072
+
+    max_heap_mb: 2048
+
+    timeout_seconds: 900
+
+  ai_codegen:
+    memory_limit_mb: 6144
+
+    max_heap_mb: 4096
+
+    timeout_seconds: 2400
+
+=====================================================
+# CONTAINER RUNTIME SETTINGS
+=====================================================
+
+container_runtime:
+  cgroup_version: "v2"
+
+  enforce_memory_high: true
+
+  enforce_memory_max: true
+
+  enforce_memory_swap_max: true
+
+  page_cache_isolation: true
+
+  tmpfs_size_mb: 256
+
+  shm_size_mb: 128
+
+=====================================================
+# SECURITY CONTROLS
+=====================================================
+
+security:
+  enable_oom_monitoring: true
+
+  prevent_memory_overcommit: true
+
+  disable_memory_swapping: true
+
+  enforce_process_memory_limits: true
+
+  detect_memory_leaks: true
+
+  heap_guard_enabled: true
+
+  stack_overflow_protection: true
+
+  shared_memory_isolation: true
+
+=====================================================
+# MEMORY PRESSURE MANAGEMENT
+=====================================================
+
+pressure_management:
+  pressure_stall_monitoring: true
+
+  reclaim_threshold_percent: 80
+
+  emergency_reclaim_threshold_percent: 92
+
+  aggressive_cleanup_enabled: true
+
+  reclaim_scan_interval_seconds: 10
+
+=====================================================
+# OBSERVABILITY
+=====================================================
+
+monitoring:
+  metrics_enabled: true
+
+  export_heap_metrics: true
+
+  export_page_fault_metrics: true
+
+  export_oom_metrics: true
+
+  export_memory_pressure_metrics: true
+
+  metrics_interval_seconds: 5
+
+=====================================================
+# ALERTING
+=====================================================
+
+alerts:
+  high_memory_threshold_percent: 85
+
+  critical_memory_threshold_percent: 95
+
+  oom_event_threshold: 1
+
+  sustained_memory_pressure_seconds: 60
+
+=====================================================
+# DIAGNOSTICS
+=====================================================
+
+diagnostics:
+  snapshot_enabled: true
+
+  heap_snapshot_enabled: true
+
+  memory_map_snapshot_enabled: true
+
+  execution_tracing_enabled: true
+
+  cgroup_snapshot_enabled: true
+
+  audit_logging_enabled: true

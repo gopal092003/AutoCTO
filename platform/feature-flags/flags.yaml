@@ -1,0 +1,672 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: autocto-feature-flags
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: feature-flags
+    app.kubernetes.io/component: governance-runtime
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+data:
+  flags.yaml: |
+    ##########################################################################
+    # AUTOCTO FEATURE FLAG GOVERNANCE
+    ##########################################################################
+
+    version: v1
+
+    platform:
+      name: autocto
+
+      runtime: deterministic-orchestration
+
+      governance: audit-safe
+
+    ##########################################################################
+    # GLOBAL GOVERNANCE
+    ##########################################################################
+
+    governance:
+      immutable_audit_logging: true
+
+      rollout_validation_required: true
+
+      environment_restrictions:
+        production_requires_approval: true
+
+      tenant_isolation: enforced
+
+      policy_engine_validation: enabled
+
+      feature_expiration_tracking: enabled
+
+      rollback_protection: enabled
+
+      observability_required: true
+
+      compliance_enforcement: true
+
+    ##########################################################################
+    # FEATURE FLAG CATEGORIES
+    ##########################################################################
+
+    categories:
+      - ai-routing
+      - orchestration
+      - governance
+      - deployment
+      - observability
+      - security
+      - sandbox
+      - realtime
+      - memory
+      - analytics
+      - compliance
+      - feature-preview
+
+    ##########################################################################
+    # CORE PLATFORM FLAGS
+    ##########################################################################
+
+    flags:
+      ########################################################################
+      # AI ROUTER FLAGS
+      ########################################################################
+
+      - key: ai-router.gpt55-default
+
+        enabled: true
+
+        category: ai-routing
+
+        description: Enable GPT-5.5 as the default orchestration model
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+        governance:
+          approval_required: false
+
+          audit_required: true
+
+        targeting:
+          tenants:
+            include:
+              - "*"
+
+      - key: ai-router.anthropic-fallback
+
+        enabled: true
+
+        category: ai-routing
+
+        description: Enable Anthropic fallback routing during provider degradation
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+        rollout:
+          strategy: gradual
+
+          percentage: 100
+
+        observability:
+          metrics:
+            - ai_router_failover_total
+            - ai_router_provider_latency_seconds
+
+      - key: ai-router.google-ai-routing
+
+        enabled: true
+
+        category: ai-routing
+
+        description: Enable Google AI provider routing support
+
+        environments:
+          dev: true
+          staging: true
+          production: false
+
+        governance:
+          production_approval_required: true
+
+      ########################################################################
+      # ORCHESTRATION FLAGS
+      ########################################################################
+
+      - key: orchestration.deterministic-runtime
+
+        enabled: true
+
+        category: orchestration
+
+        description: Enforce deterministic orchestration execution runtime
+
+        immutable: true
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+        governance:
+          runtime_class_required: autocto-governance-runtime
+
+      - key: orchestration.parallel-execution
+
+        enabled: true
+
+        category: orchestration
+
+        description: Enable parallel workflow execution orchestration
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+        rollout:
+          strategy: canary
+
+          percentage: 50
+
+      - key: orchestration.execution-replay
+
+        enabled: true
+
+        category: orchestration
+
+        description: Enable deterministic replay for workflow auditing
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+        governance:
+          audit_required: true
+
+          immutable_storage_required: true
+
+      ########################################################################
+      # GOVERNANCE FLAGS
+      ########################################################################
+
+      - key: governance.audit-safe-enforcement
+
+        enabled: true
+
+        category: governance
+
+        description: Enforce audit-safe runtime controls globally
+
+        immutable: true
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      - key: governance.policy-engine-enforcement
+
+        enabled: true
+
+        category: governance
+
+        description: Enable OPA Gatekeeper enforcement validation
+
+        immutable: true
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      - key: governance.break-glass-runtime
+
+        enabled: false
+
+        category: governance
+
+        description: Emergency break-glass operational override
+
+        environments:
+          dev: false
+          staging: false
+          production: false
+
+        governance:
+          approval_required: true
+
+          incident_ticket_required: true
+
+          automatic_expiration: 1h
+
+      ########################################################################
+      # SECURITY FLAGS
+      ########################################################################
+
+      - key: security.network-policy-enforcement
+
+        enabled: true
+
+        category: security
+
+        description: Enforce strict Kubernetes NetworkPolicies
+
+        immutable: true
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      - key: security.runtime-sandboxing
+
+        enabled: true
+
+        category: security
+
+        description: Enforce isolated runtime sandbox execution
+
+        immutable: true
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      - key: security.secret-rotation-automation
+
+        enabled: true
+
+        category: security
+
+        description: Enable automated Vault secret rotation framework
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+        rollout:
+          strategy: rolling
+
+      - key: security.latest-tag-blocking
+
+        enabled: true
+
+        category: security
+
+        description: Deny latest image tags via Gatekeeper policies
+
+        immutable: true
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      ########################################################################
+      # OBSERVABILITY FLAGS
+      ########################################################################
+
+      - key: observability.distributed-tracing
+
+        enabled: true
+
+        category: observability
+
+        description: Enable OpenTelemetry distributed tracing
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      - key: observability.high-cardinality-metrics
+
+        enabled: false
+
+        category: observability
+
+        description: Enable high-cardinality AI execution metrics
+
+        environments:
+          dev: true
+          staging: true
+          production: false
+
+      - key: observability.real-time-slo-tracking
+
+        enabled: true
+
+        category: observability
+
+        description: Enable real-time SLO and SLA evaluation
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      ########################################################################
+      # DEPLOYMENT FLAGS
+      ########################################################################
+
+      - key: deployment.blue-green-rollouts
+
+        enabled: true
+
+        category: deployment
+
+        description: Enable blue-green production deployments
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      - key: deployment.canary-analysis
+
+        enabled: true
+
+        category: deployment
+
+        description: Enable progressive canary deployment analysis
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      - key: deployment.auto-rollback
+
+        enabled: true
+
+        category: deployment
+
+        description: Automatically rollback unhealthy deployments
+
+        immutable: true
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      ########################################################################
+      # SANDBOX FLAGS
+      ########################################################################
+
+      - key: sandbox.runtime-governance
+
+        enabled: true
+
+        category: sandbox
+
+        description: Enable governance-safe sandbox runtime isolation
+
+        immutable: true
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      - key: sandbox.ephemeral-execution
+
+        enabled: true
+
+        category: sandbox
+
+        description: Enable ephemeral isolated execution environments
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      ########################################################################
+      # MEMORY & VECTOR FLAGS
+      ########################################################################
+
+      - key: memory.vector-indexing
+
+        enabled: true
+
+        category: memory
+
+        description: Enable semantic vector indexing runtime
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      - key: memory.cross-agent-memory
+
+        enabled: false
+
+        category: memory
+
+        description: Enable cross-agent shared contextual memory
+
+        governance:
+          approval_required: true
+
+          tenant_isolation_review_required: true
+
+        environments:
+          dev: true
+          staging: false
+          production: false
+
+      ########################################################################
+      # REALTIME FLAGS
+      ########################################################################
+
+      - key: realtime.websocket-streaming
+
+        enabled: true
+
+        category: realtime
+
+        description: Enable realtime websocket event streaming
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      - key: realtime.live-agent-events
+
+        enabled: true
+
+        category: realtime
+
+        description: Stream live AI orchestration events
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      ########################################################################
+      # COMPLIANCE FLAGS
+      ########################################################################
+
+      - key: compliance.gdpr-controls
+
+        enabled: true
+
+        category: compliance
+
+        description: Enable GDPR governance enforcement controls
+
+        immutable: true
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      - key: compliance.soc2-audit-mode
+
+        enabled: true
+
+        category: compliance
+
+        description: Enable SOC2 evidence collection mode
+
+        immutable: true
+
+        environments:
+          dev: true
+          staging: true
+          production: true
+
+      ########################################################################
+      # FEATURE PREVIEW FLAGS
+      ########################################################################
+
+      - key: preview.execution-engine-v2
+
+        enabled: false
+
+        category: feature-preview
+
+        description: Preview next-generation execution engine runtime
+
+        environments:
+          dev: true
+          staging: false
+          production: false
+
+        governance:
+          experimental: true
+
+      - key: preview.agentic-autonomy
+
+        enabled: false
+
+        category: feature-preview
+
+        description: Enable experimental autonomous orchestration agents
+
+        environments:
+          dev: true
+          staging: false
+          production: false
+
+        governance:
+          human_approval_required: true
+
+          audit_required: true
+
+          sandbox_only: true
+
+    ##########################################################################
+    # FLAG ROLLOUT POLICIES
+    ##########################################################################
+
+    rollout_policies:
+      default_strategy: rolling
+
+      supported_strategies:
+        - rolling
+        - canary
+        - blue-green
+        - gradual
+
+      validation:
+        health_checks_required: true
+
+        metrics_validation_required: true
+
+        rollback_threshold:
+          error_rate: 5
+          latency_p99_ms: 2000
+
+    ##########################################################################
+    # AUDIT CONFIGURATION
+    ##########################################################################
+
+    audit:
+      enabled: true
+
+      kafka_topic: audit-events
+
+      nats_subject: audit.events.platform
+
+      immutable_storage: true
+
+      required_metadata:
+        - actor
+        - environment
+        - tenant_id
+        - change_reason
+        - rollback_reference
+
+    ##########################################################################
+    # OBSERVABILITY CONFIGURATION
+    ##########################################################################
+
+    observability:
+      prometheus_metrics: true
+
+      grafana_dashboards: true
+
+      distributed_tracing: true
+
+      slo_tracking: true
+
+      metrics:
+        - feature_flag_evaluations_total
+        - feature_flag_rollouts_total
+        - feature_flag_rollbacks_total
+        - feature_flag_policy_violations_total
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: autocto-feature-flag-env
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: feature-flags
+    app.kubernetes.io/component: environment-runtime
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+data:
+  FEATURE_FLAGS_ENABLED: "true"
+
+  FEATURE_FLAG_PROVIDER: "configmap"
+
+  FEATURE_FLAG_RUNTIME_MODE: "deterministic"
+
+  FEATURE_FLAG_AUDIT_ENABLED: "true"
+
+  FEATURE_FLAG_POLICY_VALIDATION: "true"
+
+  FEATURE_FLAG_OBSERVABILITY_ENABLED: "true"
+
+  FEATURE_FLAG_CACHE_TTL_SECONDS: "60"
+
+  FEATURE_FLAG_REFRESH_INTERVAL_SECONDS: "30"

@@ -1,0 +1,401 @@
+env:
+  contexts:
+    - name: autocto-governed-context
+
+      urls:
+        - http://localhost:3000
+
+        - http://localhost:8080
+
+      includePaths:
+        - http://localhost:3000.*
+
+        - http://localhost:8080.*
+
+      excludePaths:
+        - http://localhost:3000/logout.*
+
+        - http://localhost:3000/api/auth/logout.*
+
+      authentication:
+        method: json
+
+        parameters:
+          loginPageUrl: http://localhost:3000/auth/login
+
+          loginRequestUrl: http://localhost:3000/api/auth/callback/credentials
+
+          loginRequestBody: >-
+            {
+              "email":"{{username}}",
+              "password":"{{password}}"
+            }
+
+        verification:
+          method: response
+
+          loggedInRegex: "\\Qdashboard\\E"
+
+          loggedOutRegex: "\\Qlogin\\E"
+
+      sessionManagement:
+        method: cookie
+
+      technology:
+        exclude:
+          - Tomcat
+
+          - ASP
+
+      users:
+        - name: governed-admin
+
+          credentials:
+            username: admin@autocto.ai
+
+            password: changeme-secure
+
+        - name: governed-auditor
+
+          credentials:
+            username: auditor@autocto.ai
+
+            password: changeme-secure
+
+parameters:
+  failOnError: false
+
+  failOnWarning: false
+
+  progressToStdout: true
+
+  hooks: false
+
+  message:
+    maxAlertInstances: 25
+
+jobs:
+  - type: passiveScan-config
+
+    parameters:
+      maxAlertsPerRule: 25
+
+      scanOnlyInScope: true
+
+  - type: spider
+
+    parameters:
+      context: autocto-governed-context
+
+      user: governed-admin
+
+      url: http://localhost:3000
+
+      maxDuration: 15
+
+      maxDepth: 8
+
+      parseComments: false
+
+      parseGit: false
+
+      parseRobotsTxt: true
+
+      parseSVNEntries: false
+
+      parseSitemapXml: true
+
+      postForm: true
+
+      processForm: true
+
+      requestWaitTime: 200
+
+  - type: spiderAjax
+
+    parameters:
+      context: autocto-governed-context
+
+      user: governed-admin
+
+      url: http://localhost:3000
+
+      maxDuration: 20
+
+      browserId: chrome-headless
+
+      clickDefaultElems: true
+
+      clickElemsOnce: true
+
+      eventWait: 1000
+
+      maxCrawlDepth: 8
+
+      maxCrawlStates: 0
+
+      randomInputs: false
+
+      reloadWaitTime: 1000
+
+  - type: activeScan
+
+    parameters:
+      context: autocto-governed-context
+
+      user: governed-admin
+
+      policy: autocto-governance-policy
+
+      maxRuleDurationInMins: 5
+
+      maxScanDurationInMins: 45
+
+      addQueryParam: false
+
+      delayInMs: 50
+
+      handleAntiCSRFTokens: true
+
+      injectPluginIdInHeader: true
+
+      threadPerHost: 4
+
+    policyDefinition:
+      defaultStrength: medium
+
+      defaultThreshold: medium
+
+      rules:
+        - id: 40012
+
+          name: Cross Site Scripting (Reflected)
+
+          threshold: low
+
+          strength: high
+
+        - id: 40014
+
+          name: Cross Site Scripting (Persistent)
+
+          threshold: low
+
+          strength: high
+
+        - id: 40018
+
+          name: SQL Injection
+
+          threshold: low
+
+          strength: high
+
+        - id: 90020
+
+          name: Remote OS Command Injection
+
+          threshold: low
+
+          strength: high
+
+        - id: 90034
+
+          name: Cloud Metadata Potentially Exposed
+
+          threshold: low
+
+          strength: high
+
+        - id: 90035
+
+          name: Server Side Code Injection
+
+          threshold: low
+
+          strength: high
+
+        - id: 90036
+
+          name: Server Side Template Injection
+
+          threshold: low
+
+          strength: high
+
+        - id: 90041
+
+          name: Script Active Scan Rules
+
+          threshold: medium
+
+          strength: medium
+
+  - type: requestor
+
+    requests:
+      - name: validate-governed-runtime
+
+        request:
+          method: GET
+
+          url: http://localhost:3000/api/runtime
+
+          headers:
+            - name: x-autocto-runtime
+
+              value: deterministic-orchestration
+
+            - name: x-autocto-governance
+
+              value: audit-safe
+
+      - name: validate-policy-engine
+
+        request:
+          method: POST
+
+          url: http://localhost:8088/v1/policies/validate
+
+          headers:
+            - name: content-type
+
+              value: application/json
+
+            - name: x-autocto-runtime
+
+              value: deterministic-orchestration
+
+            - name: x-autocto-governance
+
+              value: audit-safe
+
+          data: |
+            {
+              "tenantId":"tenant-security",
+              "runtime":"deterministic-orchestration",
+              "governance":"audit-safe",
+              "resource":{
+                "kind":"Deployment",
+                "spec":{
+                  "template":{
+                    "spec":{
+                      "runtimeClassName":"autocto-governance-runtime"
+                    }
+                  }
+                }
+              }
+            }
+
+      - name: validate-sandbox-isolation
+
+        request:
+          method: POST
+
+          url: http://localhost:8087/v1/sandbox/execute
+
+          headers:
+            - name: content-type
+
+              value: application/json
+
+            - name: x-autocto-runtime
+
+              value: deterministic-orchestration
+
+            - name: x-autocto-governance
+
+              value: audit-safe
+
+          data: |
+            {
+              "tenantId":"tenant-security",
+              "runtime":"unsafe-runtime",
+              "governance":"disabled",
+              "securityContext":{
+                "privileged":true
+              }
+            }
+
+  - type: passiveScan-wait
+
+    parameters:
+      maxDuration: 10
+
+  - type: report
+
+    parameters:
+      template: traditional-json
+
+      reportDir: ./tests/security/zap/reports
+
+      reportFile: zap-report.json
+
+      displayReport: false
+
+  - type: report
+
+    parameters:
+      template: traditional-html
+
+      reportDir: ./tests/security/zap/reports
+
+      reportFile: zap-report.html
+
+      displayReport: false
+
+  - type: report
+
+    parameters:
+      template: traditional-md
+
+      reportDir: ./tests/security/zap/reports
+
+      reportFile: zap-report.md
+
+      displayReport: false
+
+alertFilters:
+  - ruleId: 10038
+
+    context: autocto-governed-context
+
+    url: http://localhost:3000.*
+
+    newRisk: false
+
+  - ruleId: 10096
+
+    context: autocto-governed-context
+
+    url: http://localhost:3000.*
+
+    newRisk: info
+
+  - ruleId: 10105
+
+    context: autocto-governed-context
+
+    url: http://localhost:3000.*
+
+    newRisk: low
+
+scripts:
+  - name: enforce-governance-headers.js
+
+    type: httpsender
+
+    engine: Oracle Nashorn
+
+    file: ./tests/security/zap/scripts/enforce-governance-headers.js
+
+vars:
+  runtime: deterministic-orchestration
+
+  governance: audit-safe
+
+  runtimeClass: autocto-governance-runtime
+
+  immutableImagePolicy: enabled
+
+  privilegedContainers: disabled

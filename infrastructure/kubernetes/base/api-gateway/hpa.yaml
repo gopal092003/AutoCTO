@@ -1,0 +1,133 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: autocto-api-gateway
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-api-gateway
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: autocto-api-gateway
+
+  minReplicas: 3
+
+  maxReplicas: 12
+
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60
+
+      selectPolicy: Max
+
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 60
+
+        - type: Pods
+          value: 3
+          periodSeconds: 60
+
+    scaleDown:
+      stabilizationWindowSeconds: 300
+
+      selectPolicy: Min
+
+      policies:
+        - type: Percent
+          value: 25
+          periodSeconds: 120
+
+        - type: Pods
+          value: 1
+          periodSeconds: 120
+
+  metrics:
+    - type: Resource
+
+      resource:
+        name: cpu
+
+        target:
+          type: Utilization
+          averageUtilization: 70
+
+    - type: Resource
+
+      resource:
+        name: memory
+
+        target:
+          type: Utilization
+          averageUtilization: 75
+
+    - type: Pods
+
+      pods:
+        metric:
+          name: gateway_active_connections
+
+        target:
+          type: AverageValue
+          averageValue: "100"
+
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: autocto-api-gateway-metrics
+  namespace: observability
+  labels:
+    app.kubernetes.io/name: autocto-api-gateway-metrics
+    app.kubernetes.io/component: observability
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: autocto-api-gateway
+
+  minReplicas: 3
+
+  maxReplicas: 10
+
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 30
+
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 60
+
+    scaleDown:
+      stabilizationWindowSeconds: 180
+
+      policies:
+        - type: Percent
+          value: 20
+          periodSeconds: 120
+
+  metrics:
+    - type: Object
+
+      object:
+        metric:
+          name: nginx_ingress_controller_requests
+
+        describedObject:
+          apiVersion: v1
+          kind: Service
+          name: autocto-api-gateway
+
+        target:
+          type: Value
+          value: "5000"

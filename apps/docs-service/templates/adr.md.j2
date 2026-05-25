@@ -1,0 +1,317 @@
+# ADR-{{ adr_number }}: {{ adr_title }}
+
+- Status: {{ adr_status }}
+- Date: {{ adr_date }}
+- Authors: {{ adr_authors }}
+- Service: {{ service_name }}
+- Architecture Layer: {{ architecture_layer }}
+
+---
+
+# Context
+
+{{ context }}
+
+---
+
+# Problem Statement
+
+{{ problem_statement }}
+
+---
+
+# Decision Drivers
+
+{% for driver in decision_drivers %}
+- {{ driver }}
+{% endfor %}
+
+---
+
+# Considered Options
+
+{% for option in considered_options %}
+## {{ option.name }}
+
+### Description
+
+{{ option.description }}
+
+### Advantages
+
+{% for advantage in option.advantages %}
+- {{ advantage }}
+{% endfor %}
+
+### Disadvantages
+
+{% for disadvantage in option.disadvantages %}
+- {{ disadvantage }}
+{% endfor %}
+
+### Operational Impact
+
+{{ option.operational_impact }}
+
+---
+
+{% endfor %}
+
+# Decision
+
+## Selected Option
+
+`{{ selected_option }}`
+
+### Rationale
+
+{{ rationale }}
+
+---
+
+# Architectural Implications
+
+## Domain Layer
+
+{{ domain_impact }}
+
+---
+
+## Application Layer
+
+{{ application_impact }}
+
+---
+
+## Infrastructure Layer
+
+{{ infrastructure_impact }}
+
+---
+
+## Runtime Impact
+
+{{ runtime_impact }}
+
+---
+
+# Security Considerations
+
+{% for consideration in security_considerations %}
+- {{ consideration }}
+{% endfor %}
+
+---
+
+# Compliance Considerations
+
+{% for compliance in compliance_considerations %}
+- {{ compliance }}
+{% endfor %}
+
+---
+
+# Performance Impact
+
+## Expected Benefits
+
+{% for benefit in performance_benefits %}
+- {{ benefit }}
+{% endfor %}
+
+### Expected Metrics
+
+| Metric | Target |
+|---|---|
+{% for metric in performance_metrics %}
+| {{ metric.name }} | {{ metric.target }} |
+{% endfor %}
+
+---
+
+# Operational Considerations
+
+## Deployment Impact
+
+{{ deployment_impact }}
+
+---
+
+## Rollback Strategy
+
+{{ rollback_strategy }}
+
+---
+
+## Monitoring Strategy
+
+{% for monitoring in monitoring_strategy %}
+- {{ monitoring }}
+{% endfor %}
+
+---
+
+# Failure Scenarios
+
+{% for failure in failure_scenarios %}
+## {{ failure.name }}
+
+### Description
+
+{{ failure.description }}
+
+### Mitigation
+
+{{ failure.mitigation }}
+
+---
+
+{% endfor %}
+
+# Dependencies
+
+{% for dependency in dependencies %}
+- {{ dependency }}
+{% endfor %}
+
+---
+
+# Tradeoffs
+
+{% for tradeoff in tradeoffs %}
+- {{ tradeoff }}
+{% endfor %}
+
+---
+
+# Alternatives Rejected
+
+{% for rejected in rejected_alternatives %}
+## {{ rejected.name }}
+
+{{ rejected.reason }}
+
+---
+
+{% endfor %}
+
+# Migration Plan
+
+{% for phase in migration_plan %}
+## Phase {{ loop.index }}
+
+### Objective
+
+{{ phase.objective }}
+
+### Tasks
+
+{% for task in phase.tasks %}
+- {{ task }}
+{% endfor %}
+
+### Validation
+
+{% for validation in phase.validation %}
+- {{ validation }}
+{% endfor %}
+
+---
+
+{% endfor %}
+
+# Testing Strategy
+
+## Unit Testing
+
+{{ unit_testing }}
+
+---
+
+## Integration Testing
+
+{{ integration_testing }}
+
+---
+
+## Load Testing
+
+{{ load_testing }}
+
+---
+
+## Failure Testing
+
+{{ failure_testing }}
+
+---
+
+# Observability
+
+## Logging
+
+```python
+logger.info(
+    "{{ logging_event }}",
+    extra={
+        "service": "{{ service_name }}",
+        "component": "{{ component_name }}",
+        "strategy": "{{ strategy_name }}",
+        "timestamp": timestamp.isoformat(),
+    },
+)
+```
+
+---
+
+## Metrics
+
+{% for metric in observability_metrics %}
+- {{ metric }}
+{% endfor %}
+
+---
+
+## Snapshots
+
+All runtime entities must expose:
+
+```python
+snapshot()
+
+serialize()
+
+metrics()
+```
+
+---
+
+# Configuration
+
+## Runtime Configuration
+
+```yaml
+{{ runtime_configuration }}
+```
+
+---
+
+# Related ADRs
+
+{% for related in related_adrs %}
+- {{ related }}
+{% endfor %}
+
+---
+
+# References
+
+{% for reference in references %}
+- {{ reference }}
+{% endfor %}
+
+---
+
+# Final Notes
+
+{{ final_notes }}

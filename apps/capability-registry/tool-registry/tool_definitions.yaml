@@ -1,0 +1,646 @@
+registry_metadata:
+
+  registry_name: "autocto-tool-registry"
+
+  registry_version: "1.0.0"
+
+  registry_owner: "platform-engineering"
+
+  default_runtime: "python3.12"
+
+  default_timeout_seconds: 300
+
+  healthcheck_enabled: true
+
+  metrics_enabled: true
+
+  audit_enabled: true
+
+  sandbox_enforcement: true
+
+  created_by: "autocto-platform"
+
+
+tool_categories:
+
+  orchestration:
+
+    description: "Workflow orchestration and execution tools"
+
+    execution_mode: "async"
+
+    isolation_required: true
+
+  deployment:
+
+    description: "Deployment and infrastructure automation tools"
+
+    execution_mode: "async"
+
+    isolation_required: true
+
+  observability:
+
+    description: "Monitoring, tracing, and logging tools"
+
+    execution_mode: "streaming"
+
+    isolation_required: false
+
+  security:
+
+    description: "Security scanning and compliance tools"
+
+    execution_mode: "sandboxed"
+
+    isolation_required: true
+
+  ai:
+
+    description: "AI model execution and inference tools"
+
+    execution_mode: "async"
+
+    isolation_required: true
+
+  storage:
+
+    description: "Persistent storage and object management tools"
+
+    execution_mode: "sync"
+
+    isolation_required: false
+
+  networking:
+
+    description: "Networking and ingress management tools"
+
+    execution_mode: "async"
+
+    isolation_required: true
+
+
+tool_definitions:
+
+  workflow_executor:
+
+    tool_id: "tool-workflow-executor"
+
+    tool_name: "workflow-executor"
+
+    tool_type: "orchestration"
+
+    status: "active"
+
+    runtime: "python3.12"
+
+    entrypoint: "tools.workflow.executor:run"
+
+    version: "1.0.0"
+
+    supported_regions:
+
+      - "us-east-1"
+
+      - "eu-west-1"
+
+      - "ap-south-1"
+
+    supported_models:
+
+      - "gpt-4o"
+
+      - "claude-3-opus"
+
+      - "gemini-1.5-pro"
+
+    required_permissions:
+
+      - "workflow.execute"
+
+      - "workflow.read"
+
+    resource_limits:
+
+      cpu_cores: 2
+
+      memory_mb: 2048
+
+      max_runtime_seconds: 1800
+
+    retry_policy:
+
+      max_attempts: 3
+
+      backoff_strategy: "exponential"
+
+      retryable_errors:
+
+        - "timeout"
+
+        - "rate_limit"
+
+        - "network_error"
+
+    observability:
+
+      tracing_enabled: true
+
+      metrics_enabled: true
+
+      audit_enabled: true
+
+    tags:
+
+      domain: "workflow"
+
+      environment: "production"
+
+      owner: "platform-orchestration"
+
+
+  deployment_orchestrator:
+
+    tool_id: "tool-deployment-orchestrator"
+
+    tool_name: "deployment-orchestrator"
+
+    tool_type: "deployment"
+
+    status: "active"
+
+    runtime: "python3.12"
+
+    entrypoint: "tools.deployment.orchestrator:deploy"
+
+    version: "2.1.0"
+
+    supported_regions:
+
+      - "us-east-1"
+
+      - "eu-west-1"
+
+    supported_models:
+
+      - "gpt-4o"
+
+    required_permissions:
+
+      - "deployment.create"
+
+      - "deployment.execute"
+
+      - "cluster.manage"
+
+    resource_limits:
+
+      cpu_cores: 4
+
+      memory_mb: 4096
+
+      max_runtime_seconds: 3600
+
+    retry_policy:
+
+      max_attempts: 5
+
+      backoff_strategy: "linear"
+
+      retryable_errors:
+
+        - "deployment_timeout"
+
+        - "cluster_unavailable"
+
+    observability:
+
+      tracing_enabled: true
+
+      metrics_enabled: true
+
+      audit_enabled: true
+
+    tags:
+
+      domain: "deployment"
+
+      environment: "production"
+
+      owner: "platform-deployments"
+
+
+  security_scanner:
+
+    tool_id: "tool-security-scanner"
+
+    tool_name: "security-scanner"
+
+    tool_type: "security"
+
+    status: "active"
+
+    runtime: "python3.12"
+
+    entrypoint: "tools.security.scanner:scan"
+
+    version: "3.4.2"
+
+    supported_regions:
+
+      - "us-east-1"
+
+      - "eu-west-1"
+
+      - "ap-south-1"
+
+    supported_models:
+
+      - "gpt-4o"
+
+      - "claude-3-sonnet"
+
+    required_permissions:
+
+      - "security.scan"
+
+      - "audit.write"
+
+    resource_limits:
+
+      cpu_cores: 2
+
+      memory_mb: 2048
+
+      max_runtime_seconds: 2400
+
+    retry_policy:
+
+      max_attempts: 2
+
+      backoff_strategy: "fixed"
+
+      retryable_errors:
+
+        - "sandbox_restart"
+
+        - "network_timeout"
+
+    observability:
+
+      tracing_enabled: true
+
+      metrics_enabled: true
+
+      audit_enabled: true
+
+    tags:
+
+      domain: "security"
+
+      compliance: "soc2"
+
+      owner: "security-platform"
+
+
+  ai_inference_router:
+
+    tool_id: "tool-ai-inference-router"
+
+    tool_name: "ai-inference-router"
+
+    tool_type: "ai"
+
+    status: "active"
+
+    runtime: "python3.12"
+
+    entrypoint: "tools.ai.router:route"
+
+    version: "5.0.0"
+
+    supported_regions:
+
+      - "us-east-1"
+
+      - "eu-west-1"
+
+      - "ap-south-1"
+
+    supported_models:
+
+      - "gpt-4o"
+
+      - "claude-3-opus"
+
+      - "gemini-1.5-pro"
+
+      - "mistral-large"
+
+    required_permissions:
+
+      - "model.invoke"
+
+      - "token.consume"
+
+    resource_limits:
+
+      cpu_cores: 8
+
+      memory_mb: 8192
+
+      max_runtime_seconds: 7200
+
+    retry_policy:
+
+      max_attempts: 4
+
+      backoff_strategy: "adaptive"
+
+      retryable_errors:
+
+        - "provider_timeout"
+
+        - "provider_overloaded"
+
+        - "rate_limit"
+
+    observability:
+
+      tracing_enabled: true
+
+      metrics_enabled: true
+
+      audit_enabled: true
+
+    tags:
+
+      domain: "ai"
+
+      routing: "multi-provider"
+
+      owner: "ai-platform"
+
+
+  metrics_collector:
+
+    tool_id: "tool-metrics-collector"
+
+    tool_name: "metrics-collector"
+
+    tool_type: "observability"
+
+    status: "active"
+
+    runtime: "python3.12"
+
+    entrypoint: "tools.observability.metrics:collect"
+
+    version: "1.8.0"
+
+    supported_regions:
+
+      - "us-east-1"
+
+      - "eu-west-1"
+
+      - "ap-south-1"
+
+    supported_models:
+
+      - "none"
+
+    required_permissions:
+
+      - "metrics.write"
+
+      - "metrics.read"
+
+    resource_limits:
+
+      cpu_cores: 1
+
+      memory_mb: 1024
+
+      max_runtime_seconds: 600
+
+    retry_policy:
+
+      max_attempts: 10
+
+      backoff_strategy: "exponential"
+
+      retryable_errors:
+
+        - "metrics_timeout"
+
+        - "storage_unavailable"
+
+    observability:
+
+      tracing_enabled: false
+
+      metrics_enabled: true
+
+      audit_enabled: false
+
+    tags:
+
+      domain: "observability"
+
+      telemetry: "metrics"
+
+      owner: "platform-observability"
+
+
+  object_storage_manager:
+
+    tool_id: "tool-object-storage-manager"
+
+    tool_name: "object-storage-manager"
+
+    tool_type: "storage"
+
+    status: "active"
+
+    runtime: "python3.12"
+
+    entrypoint: "tools.storage.object_manager:execute"
+
+    version: "1.2.1"
+
+    supported_regions:
+
+      - "us-east-1"
+
+      - "eu-west-1"
+
+    supported_models:
+
+      - "none"
+
+    required_permissions:
+
+      - "storage.read"
+
+      - "storage.write"
+
+    resource_limits:
+
+      cpu_cores: 2
+
+      memory_mb: 2048
+
+      max_runtime_seconds: 1200
+
+    retry_policy:
+
+      max_attempts: 5
+
+      backoff_strategy: "exponential"
+
+      retryable_errors:
+
+        - "bucket_unavailable"
+
+        - "network_error"
+
+    observability:
+
+      tracing_enabled: true
+
+      metrics_enabled: true
+
+      audit_enabled: true
+
+    tags:
+
+      domain: "storage"
+
+      encryption: "enabled"
+
+      owner: "platform-storage"
+
+
+  ingress_gateway_controller:
+
+    tool_id: "tool-ingress-gateway-controller"
+
+    tool_name: "ingress-gateway-controller"
+
+    tool_type: "networking"
+
+    status: "active"
+
+    runtime: "python3.12"
+
+    entrypoint: "tools.networking.ingress:configure"
+
+    version: "4.0.3"
+
+    supported_regions:
+
+      - "us-east-1"
+
+      - "eu-west-1"
+
+    supported_models:
+
+      - "none"
+
+    required_permissions:
+
+      - "network.manage"
+
+      - "ingress.configure"
+
+    resource_limits:
+
+      cpu_cores: 2
+
+      memory_mb: 2048
+
+      max_runtime_seconds: 900
+
+    retry_policy:
+
+      max_attempts: 3
+
+      backoff_strategy: "linear"
+
+      retryable_errors:
+
+        - "gateway_unreachable"
+
+        - "configuration_conflict"
+
+    observability:
+
+      tracing_enabled: true
+
+      metrics_enabled: true
+
+      audit_enabled: true
+
+    tags:
+
+      domain: "networking"
+
+      ingress: "managed"
+
+      owner: "platform-networking"
+
+
+runtime_policies:
+
+  allowed_runtimes:
+
+    - "python3.12"
+
+    - "container"
+
+    - "serverless"
+
+  disallowed_capabilities:
+
+    - "privileged_access"
+
+    - "host_network"
+
+    - "host_pid"
+
+  enforced_security_controls:
+
+    - "sandbox_isolation"
+
+    - "network_policy"
+
+    - "audit_logging"
+
+    - "token_scoping"
+
+    - "secret_partitioning"
+
+
+health_policies:
+
+  heartbeat_interval_seconds: 30
+
+  failure_threshold: 5
+
+  degraded_threshold: 3
+
+  automatic_recovery_enabled: true
+
+  recovery_backoff_seconds: 60
+
+
+retention_policies:
+
+  audit_retention_days: 3650
+
+  metrics_retention_days: 730
+
+  execution_log_retention_days: 365
+
+  tracing_retention_days: 90

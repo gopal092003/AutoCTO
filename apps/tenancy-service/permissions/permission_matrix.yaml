@@ -1,0 +1,497 @@
+# =====================================================
+# AUTOCTO TENANT PERMISSION MATRIX
+# =====================================================
+
+version: "1.0.0"
+
+generated_at: "2026-05-25T00:00:00Z"
+
+description: >
+  Centralized RBAC permission matrix for AutoCTO
+  tenancy, deployments, workflows, audit access,
+  policy enforcement, and sandbox execution.
+
+# =====================================================
+# GLOBAL DEFAULTS
+# =====================================================
+
+defaults:
+  effect: deny
+
+  inheritance_enabled: true
+
+  wildcard_support: false
+
+  audit_all_decisions: true
+
+# =====================================================
+# RESOURCES
+# =====================================================
+
+resources:
+  - project
+  - agent
+  - workflow
+  - deployment
+  - sandbox
+  - audit_log
+  - policy
+  - billing
+  - tenant
+  - organization
+  - user
+  - api_key
+
+# =====================================================
+# ACTIONS
+# =====================================================
+
+actions:
+  - create
+  - read
+  - update
+  - delete
+  - execute
+  - approve
+  - deploy
+  - admin
+
+# =====================================================
+# ROLE MATRIX
+# =====================================================
+
+roles:
+
+  # ===================================================
+  # OWNER
+  # ===================================================
+
+  owner:
+    description: >
+      Full administrative control over organization,
+      tenant, billing, deployments, policies,
+      infrastructure, and users.
+
+    permissions:
+
+      project:
+        - create
+        - read
+        - update
+        - delete
+        - execute
+        - admin
+
+      agent:
+        - create
+        - read
+        - update
+        - delete
+        - execute
+        - admin
+
+      workflow:
+        - create
+        - read
+        - update
+        - delete
+        - execute
+        - approve
+        - admin
+
+      deployment:
+        - create
+        - read
+        - update
+        - delete
+        - deploy
+        - approve
+        - admin
+
+      sandbox:
+        - create
+        - read
+        - update
+        - delete
+        - execute
+        - admin
+
+      audit_log:
+        - read
+        - admin
+
+      policy:
+        - create
+        - read
+        - update
+        - delete
+        - approve
+        - admin
+
+      billing:
+        - create
+        - read
+        - update
+        - delete
+        - admin
+
+      tenant:
+        - create
+        - read
+        - update
+        - delete
+        - admin
+
+      organization:
+        - create
+        - read
+        - update
+        - delete
+        - admin
+
+      user:
+        - create
+        - read
+        - update
+        - delete
+        - admin
+
+      api_key:
+        - create
+        - read
+        - update
+        - delete
+        - admin
+
+  # ===================================================
+  # ADMIN
+  # ===================================================
+
+  admin:
+    description: >
+      Tenant administrator responsible for projects,
+      workflows, deployments, users, and agents.
+
+    permissions:
+
+      project:
+        - create
+        - read
+        - update
+        - delete
+        - execute
+
+      agent:
+        - create
+        - read
+        - update
+        - delete
+        - execute
+
+      workflow:
+        - create
+        - read
+        - update
+        - delete
+        - execute
+
+      deployment:
+        - create
+        - read
+        - update
+        - delete
+        - deploy
+
+      sandbox:
+        - create
+        - read
+        - update
+        - execute
+
+      audit_log:
+        - read
+
+      policy:
+        - read
+
+      billing:
+        - read
+
+      tenant:
+        - read
+        - update
+
+      organization:
+        - read
+
+      user:
+        - create
+        - read
+        - update
+        - delete
+
+      api_key:
+        - create
+        - read
+        - delete
+
+  # ===================================================
+  # DEVELOPER
+  # ===================================================
+
+  developer:
+    description: >
+      Engineering role with workflow, project,
+      sandbox, and execution permissions.
+
+    permissions:
+
+      project:
+        - create
+        - read
+        - update
+        - execute
+
+      agent:
+        - create
+        - read
+        - update
+        - execute
+
+      workflow:
+        - create
+        - read
+        - update
+        - execute
+
+      deployment:
+        - read
+
+      sandbox:
+        - create
+        - read
+        - execute
+
+      audit_log:
+        - read
+
+      policy:
+        - read
+
+      tenant:
+        - read
+
+      organization:
+        - read
+
+      api_key:
+        - create
+        - read
+
+  # ===================================================
+  # OPERATOR
+  # ===================================================
+
+  operator:
+    description: >
+      Operational role focused on deployments,
+      workflow execution, observability,
+      and runtime operations.
+
+    permissions:
+
+      deployment:
+        - read
+        - deploy
+        - execute
+
+      workflow:
+        - read
+        - execute
+
+      sandbox:
+        - read
+        - execute
+
+      audit_log:
+        - read
+
+      policy:
+        - read
+
+      tenant:
+        - read
+
+      organization:
+        - read
+
+      project:
+        - read
+
+  # ===================================================
+  # AUDITOR
+  # ===================================================
+
+  auditor:
+    description: >
+      Compliance and governance role with
+      read-only access to logs, policies,
+      deployments, and organizational metadata.
+
+    permissions:
+
+      audit_log:
+        - read
+
+      deployment:
+        - read
+
+      workflow:
+        - read
+
+      policy:
+        - read
+
+      tenant:
+        - read
+
+      organization:
+        - read
+
+      project:
+        - read
+
+      billing:
+        - read
+
+  # ===================================================
+  # VIEWER
+  # ===================================================
+
+  viewer:
+    description: >
+      Read-only access to projects,
+      workflows, deployments, and tenants.
+
+    permissions:
+
+      project:
+        - read
+
+      workflow:
+        - read
+
+      deployment:
+        - read
+
+      tenant:
+        - read
+
+      organization:
+        - read
+
+# =====================================================
+# POLICY OVERRIDES
+# =====================================================
+
+policy_overrides:
+
+  production:
+    deployment:
+      require_approval: true
+
+      allowed_roles:
+        - owner
+        - admin
+        - operator
+
+  billing:
+    write_operations:
+      require_mfa: true
+
+      allowed_roles:
+        - owner
+
+  audit_logs:
+    export:
+      require_approval: true
+
+      allowed_roles:
+        - owner
+        - auditor
+
+# =====================================================
+# SANDBOX EXECUTION POLICIES
+# =====================================================
+
+sandbox_execution:
+
+  max_execution_timeout_seconds: 300
+
+  max_memory_mb: 1024
+
+  network_egress:
+    enabled: false
+
+  filesystem_access:
+    mode: isolated
+
+  privileged_operations:
+    allowed_roles:
+      - owner
+      - admin
+
+# =====================================================
+# API RATE LIMITS
+# =====================================================
+
+rate_limits:
+
+  owner:
+    requests_per_minute: 5000
+
+  admin:
+    requests_per_minute: 2500
+
+  developer:
+    requests_per_minute: 1000
+
+  operator:
+    requests_per_minute: 1500
+
+  auditor:
+    requests_per_minute: 500
+
+  viewer:
+    requests_per_minute: 250
+
+# =====================================================
+# AUDIT REQUIREMENTS
+# =====================================================
+
+audit:
+
+  enabled: true
+
+  log_permission_checks: true
+
+  log_policy_decisions: true
+
+  log_failed_access_attempts: true
+
+  retention_days: 365
+
+# =====================================================
+# COMPLIANCE TAGS
+# =====================================================
+
+compliance:
+
+  soc2:
+    enabled: true
+
+  gdpr:
+    enabled: true
+
+  iso27001:
+    enabled: true

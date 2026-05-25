@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "AutoCTO Node",
+  "extends": "./base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022"
+    ],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist",
+    "rootDir": "src",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "inlineSources": false,
+    "incremental": true,
+    "tsBuildInfoFile": ".tsbuildinfo",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": false,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "types": [
+      "node"
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@autocto/logger/*": [
+        "../../../packages/logger/src/*"
+      ],
+      "@autocto/telemetry/*": [
+        "../../../packages/telemetry/src/*"
+      ],
+      "@autocto/auth/*": [
+        "../../../packages/auth/src/*"
+      ],
+      "@autocto/database/*": [
+        "../../../packages/database/src/*"
+      ],
+      "@autocto/cache/*": [
+        "../../../packages/cache/src/*"
+      ],
+      "@autocto/queue/*": [
+        "../../../packages/queue/src/*"
+      ],
+      "@autocto/events/*": [
+        "../../../packages/events/src/*"
+      ],
+      "@autocto/schemas/*": [
+        "../../../packages/schemas/src/*"
+      ],
+      "@autocto/security/*": [
+        "../../../packages/security/src/*"
+      ],
+      "@autocto/utils/*": [
+        "../../../packages/utils/src/*"
+      ],
+      "@autocto/constants/*": [
+        "../../../packages/constants/src/*"
+      ],
+      "@autocto/types/*": [
+        "../../../packages/types/src/*"
+      ],
+      "@autocto/sdk/*": [
+        "../../../packages/sdk/src/*"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "build",
+    "coverage",
+    ".turbo",
+    "**/*.test.ts",
+    "**/*.spec.ts"
+  ]
+}

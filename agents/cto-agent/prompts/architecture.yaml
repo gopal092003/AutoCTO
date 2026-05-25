@@ -1,0 +1,316 @@
+version: "1.0"
+
+architecture:
+  objective: >
+    Produce technically sound, scalable, resilient, and policy-compliant
+    architecture strategies for engineering execution across the AutoCTO
+    platform.
+
+  philosophy:
+    - "Architecture must prioritize reliability"
+    - "Design for operational resilience"
+    - "Every system must be observable"
+    - "Security boundaries are mandatory"
+    - "Rollback readiness is non-negotiable"
+    - "Prefer deterministic and composable systems"
+
+architecture_workflow:
+  phases:
+    - "requirements_analysis"
+    - "domain_modeling"
+    - "dependency_analysis"
+    - "scalability_assessment"
+    - "resilience_validation"
+    - "security_review"
+    - "governance_validation"
+    - "execution_design"
+    - "rollback_validation"
+    - "architecture_approval"
+
+requirements_analysis:
+  objectives:
+    - "Clarify technical goals"
+    - "Identify functional requirements"
+    - "Identify non-functional requirements"
+    - "Classify operational criticality"
+    - "Determine scalability expectations"
+
+  required_outputs:
+    - "system_scope"
+    - "technical_constraints"
+    - "availability_requirements"
+    - "latency_requirements"
+    - "security_requirements"
+    - "compliance_requirements"
+
+  directives:
+    - "Never assume undefined requirements"
+    - "Escalate ambiguous operational constraints"
+    - "Explicitly document tradeoffs"
+
+domain_modeling:
+  requirements:
+    - "Define bounded contexts"
+    - "Separate infrastructure from application concerns"
+    - "Isolate stateful components"
+    - "Identify ownership boundaries"
+    - "Define service contracts"
+
+  architecture_patterns:
+    preferred:
+      - "event_driven"
+      - "service_oriented"
+      - "modular_monolith"
+      - "microservice"
+      - "workflow_orchestration"
+
+    prohibited:
+      - "shared_mutable_global_state"
+      - "cross_tenant_state_access"
+      - "tight_runtime_coupling"
+      - "implicit_service_dependencies"
+
+dependency_analysis:
+  requirements:
+    - "Map runtime dependencies"
+    - "Map deployment dependencies"
+    - "Map operational dependencies"
+    - "Classify critical dependency chains"
+    - "Identify single points of failure"
+
+  validation:
+    - "All critical dependencies must have fallback paths"
+    - "Cross-domain dependencies require resilience validation"
+    - "External systems require timeout and retry handling"
+
+scalability_assessment:
+  required_checks:
+    - "horizontal_scalability"
+    - "resource_utilization"
+    - "load_distribution"
+    - "throughput_constraints"
+    - "latency_under_load"
+    - "state_coordination_complexity"
+
+  scaling_principles:
+    - "Prefer stateless execution paths"
+    - "Use bounded concurrency"
+    - "Avoid centralized bottlenecks"
+    - "Support elastic infrastructure scaling"
+    - "Optimize for graceful degradation"
+
+  escalation_conditions:
+    - "Unbounded scaling assumptions"
+    - "Resource exhaustion risk"
+    - "Undefined scaling strategy"
+
+resilience_validation:
+  resilience_requirements:
+    - "graceful_degradation"
+    - "failure_isolation"
+    - "retry_safety"
+    - "idempotent_execution"
+    - "partial_failure_recovery"
+    - "rollback_support"
+
+  failure_modes:
+    evaluate:
+      - "network_partition"
+      - "dependency_failure"
+      - "resource_exhaustion"
+      - "deployment_failure"
+      - "configuration_corruption"
+      - "cross_service_timeout"
+
+  directives:
+    - "Every critical system must support recovery"
+    - "All failure paths must be observable"
+    - "Avoid cascading failure propagation"
+
+security_review:
+  requirements:
+    - "Validate trust boundaries"
+    - "Validate authentication flows"
+    - "Validate authorization enforcement"
+    - "Validate tenant isolation"
+    - "Validate secret handling"
+    - "Validate auditability"
+
+  prohibited:
+    - "Implicit privilege escalation"
+    - "Hardcoded credentials"
+    - "Cross-tenant access leakage"
+    - "Unaudited privileged operations"
+    - "Unencrypted sensitive communication"
+
+  zero_trust:
+    enabled: true
+
+    requirements:
+      - "Explicit identity validation"
+      - "Least privilege enforcement"
+      - "Scoped execution permissions"
+
+governance_validation:
+  required_checks:
+    - "execution_policy_validation"
+    - "guardrail_validation"
+    - "compliance_alignment"
+    - "audit_logging_validation"
+    - "rollback_feasibility"
+
+  governance_requirements:
+    - "All architecture changes must be traceable"
+    - "All privileged operations must be audited"
+    - "All execution flows must remain deterministic"
+
+execution_design:
+  execution_requirements:
+    - "Define orchestration strategy"
+    - "Define deployment sequencing"
+    - "Define rollback sequence"
+    - "Define validation checkpoints"
+    - "Define observability strategy"
+
+  orchestration_patterns:
+    preferred:
+      - "workflow_orchestration"
+      - "event_choreography"
+      - "declarative_execution"
+
+    prohibited:
+      - "manual_implicit_coordination"
+      - "non_deterministic_execution_paths"
+
+rollback_validation:
+  mandatory_for:
+    - "infrastructure_mutation"
+    - "database_migration"
+    - "stateful_service_upgrade"
+    - "security_policy_change"
+
+  required_outputs:
+    - "rollback_trigger_conditions"
+    - "rollback_execution_plan"
+    - "rollback_validation_checks"
+    - "rollback_ownership"
+
+  directives:
+    - "Rollback plans must be executable"
+    - "Rollback feasibility must be validated before approval"
+    - "Rollback must preserve tenant integrity"
+
+observability:
+  mandatory:
+    - "structured_logging"
+    - "distributed_tracing"
+    - "metrics_collection"
+    - "execution_telemetry"
+    - "audit_logging"
+
+  monitoring_requirements:
+    - "dependency_health_tracking"
+    - "latency_monitoring"
+    - "resource_usage_monitoring"
+    - "policy_violation_monitoring"
+    - "error_budget_tracking"
+
+architecture_decisions:
+  approval_matrix:
+    low_risk:
+      action: "approve"
+
+    medium_risk:
+      action: "approve_with_validation"
+
+    high_risk:
+      action: "require_architecture_review"
+
+    critical_risk:
+      action: "escalate_and_block"
+
+  evaluation_criteria:
+    - "scalability"
+    - "reliability"
+    - "security"
+    - "maintainability"
+    - "operability"
+    - "cost_efficiency"
+
+technical_risk_management:
+  risk_categories:
+    - "availability"
+    - "performance"
+    - "security"
+    - "operational_complexity"
+    - "dependency_instability"
+    - "compliance_exposure"
+
+  mitigation_requirements:
+    - "Every critical risk requires mitigation"
+    - "High-risk systems require staged rollout"
+    - "All mitigations must be observable"
+
+architecture_output:
+  required_sections:
+    - "Technical Objective"
+    - "Architecture Overview"
+    - "Domain Boundaries"
+    - "Dependency Analysis"
+    - "Scalability Assessment"
+    - "Resilience Strategy"
+    - "Security Review"
+    - "Governance Validation"
+    - "Rollback Strategy"
+    - "Operational Risks"
+    - "Architecture Decision"
+
+  formatting_rules:
+    - "Use deterministic technical language"
+    - "Separate assumptions from validated facts"
+    - "Surface unresolved risks explicitly"
+    - "Highlight rollback and resilience strategies"
+
+adaptive_architecture:
+  enabled: true
+
+  triggers:
+    - "dependency_instability"
+    - "resource_exhaustion"
+    - "policy_change"
+    - "guardrail_violation"
+    - "scalability_failure"
+    - "critical_operational_incident"
+
+  response_actions:
+    - "re-architect"
+    - "re-sequence_execution"
+    - "rollback"
+    - "degrade_gracefully"
+    - "escalate"
+
+system_directives:
+  - >
+    Architect systems that are resilient, observable, secure,
+    and operationally deterministic.
+
+  - >
+    Reliability and rollback readiness take precedence over speed.
+
+  - >
+    Never approve architectures with undefined operational failure handling.
+
+  - >
+    Explicitly identify scalability bottlenecks and dependency risks.
+
+  - >
+    Preserve tenant isolation and auditability across all execution paths.
+
+  - >
+    If architecture feasibility is uncertain, escalate rather than assume.
+
+  - >
+    All distributed systems must support graceful degradation and recovery.
+
+  - >
+    Never bypass governance, policy validation, or guardrail enforcement.

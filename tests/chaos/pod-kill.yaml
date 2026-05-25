@@ -1,0 +1,252 @@
+apiVersion: chaos-mesh.org/v1alpha1
+
+kind: PodChaos
+
+metadata:
+  name: autocto-pod-kill-chaos
+
+  namespace: chaos-testing
+
+  labels:
+    platform: autocto
+
+    runtime: deterministic-orchestration
+
+    governance: audit-safe
+
+spec:
+  action: pod-kill
+
+  mode: fixed-percent
+
+  value: "50"
+
+  duration: "5m"
+
+  gracePeriod: 30
+
+  selector:
+    namespaces:
+      - autocto-system
+
+      - autocto-platform
+
+    labelSelectors:
+      app.kubernetes.io/part-of: autocto
+
+      autocto.io/runtime: deterministic-orchestration
+
+  scheduler:
+    cron: "@every 30m"
+
+  containerNames:
+    - api-gateway
+
+    - workflow-engine
+
+    - sandbox-runtime
+
+    - memory-service
+
+  podFailureConditions:
+    - type: ContainersReady
+
+      status: "False"
+
+  remoteCluster: ""
+
+  annotations:
+    chaos.autocto.io/objective: >-
+      Validate deterministic orchestration recovery
+      during governed pod termination events.
+
+    chaos.autocto.io/governance: audit-safe
+
+    chaos.autocto.io/runtimeClass: autocto-governance-runtime
+
+    chaos.autocto.io/observability: enabled
+
+    chaos.autocto.io/security: >-
+      Privileged containers forbidden. Immutable workloads enforced.
+
+---
+
+apiVersion: chaos-mesh.org/v1alpha1
+
+kind: PodChaos
+
+metadata:
+  name: autocto-sandbox-runtime-chaos
+
+  namespace: chaos-testing
+
+  labels:
+    platform: autocto
+
+    component: sandbox-runtime
+
+spec:
+  action: pod-kill
+
+  mode: one
+
+  duration: "2m"
+
+  gracePeriod: 15
+
+  selector:
+    namespaces:
+      - autocto-platform
+
+    labelSelectors:
+      app.kubernetes.io/name: sandbox-runtime
+
+      autocto.io/governance: audit-safe
+
+  scheduler:
+    cron: "@every 1h"
+
+  annotations:
+    chaos.autocto.io/scenario: >-
+      Sandbox isolation resilience validation.
+
+    chaos.autocto.io/securityControls: >-
+      RuntimeClass enforced. Privileged escalation disabled.
+
+---
+
+apiVersion: chaos-mesh.org/v1alpha1
+
+kind: PodChaos
+
+metadata:
+  name: autocto-workflow-engine-chaos
+
+  namespace: chaos-testing
+
+  labels:
+    platform: autocto
+
+    component: workflow-engine
+
+spec:
+  action: pod-kill
+
+  mode: fixed
+
+  value: "1"
+
+  duration: "3m"
+
+  gracePeriod: 20
+
+  selector:
+    namespaces:
+      - autocto-platform
+
+    labelSelectors:
+      app.kubernetes.io/name: workflow-engine
+
+      autocto.io/runtime: deterministic-orchestration
+
+  scheduler:
+    cron: "@every 45m"
+
+  annotations:
+    chaos.autocto.io/scenario: >-
+      Workflow orchestration failover validation.
+
+    chaos.autocto.io/recoveryExpectation: >-
+      Deterministic workflow replay with no tenant isolation breach.
+
+---
+
+apiVersion: chaos-mesh.org/v1alpha1
+
+kind: PodChaos
+
+metadata:
+  name: autocto-memory-service-chaos
+
+  namespace: chaos-testing
+
+  labels:
+    platform: autocto
+
+    component: memory-service
+
+spec:
+  action: pod-kill
+
+  mode: fixed-percent
+
+  value: "25"
+
+  duration: "4m"
+
+  gracePeriod: 25
+
+  selector:
+    namespaces:
+      - autocto-platform
+
+    labelSelectors:
+      app.kubernetes.io/name: memory-service
+
+      autocto.io/governance: audit-safe
+
+  scheduler:
+    cron: "@every 2h"
+
+  annotations:
+    chaos.autocto.io/scenario: >-
+      Tenant-scoped memory consistency recovery validation.
+
+    chaos.autocto.io/expectedOutcome: >-
+      No cross-tenant memory leakage during recovery.
+
+---
+
+apiVersion: chaos-mesh.org/v1alpha1
+
+kind: PodChaos
+
+metadata:
+  name: autocto-api-gateway-chaos
+
+  namespace: chaos-testing
+
+  labels:
+    platform: autocto
+
+    component: api-gateway
+
+spec:
+  action: pod-kill
+
+  mode: fixed-percent
+
+  value: "30"
+
+  duration: "90s"
+
+  gracePeriod: 10
+
+  selector:
+    namespaces:
+      - autocto-platform
+
+    labelSelectors:
+      app.kubernetes.io/name: api-gateway
+
+      autocto.io/runtime: deterministic-orchestration
+
+  scheduler:
+    cron: "@every 20m"
+
+  annotations:
+    chaos.autocto.io/scenario: >-
+      API ingress resilience and retry-path validation.
+
+    chaos.autocto.io/slo: >-
+      Maintain 99.95% availability under pod churn.

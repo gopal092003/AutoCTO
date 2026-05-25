@@ -1,0 +1,248 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AutoCTOPlatformBucketListAccess",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": [
+          "arn:aws:iam::123456789012:role/autocto-platform-role",
+          "arn:aws:iam::123456789012:role/autocto-observability-role",
+          "arn:aws:iam::123456789012:role/autocto-backup-role"
+        ]
+      },
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": [
+        "arn:aws:s3:::autocto-production",
+        "arn:aws:s3:::autocto-staging",
+        "arn:aws:s3:::autocto-dev",
+        "arn:aws:s3:::autocto-audit-logs",
+        "arn:aws:s3:::autocto-model-artifacts",
+        "arn:aws:s3:::autocto-terraform-state"
+      ],
+      "Condition": {
+        "Bool": {
+          "aws:SecureTransport": "true"
+        }
+      }
+    },
+    {
+      "Sid": "AutoCTOPlatformObjectAccess",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": [
+          "arn:aws:iam::123456789012:role/autocto-platform-role",
+          "arn:aws:iam::123456789012:role/autocto-ai-router-role",
+          "arn:aws:iam::123456789012:role/autocto-memory-service-role",
+          "arn:aws:iam::123456789012:role/autocto-repo-service-role"
+        ]
+      },
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": [
+        "arn:aws:s3:::autocto-production/*",
+        "arn:aws:s3:::autocto-staging/*",
+        "arn:aws:s3:::autocto-dev/*",
+        "arn:aws:s3:::autocto-model-artifacts/*"
+      ],
+      "Condition": {
+        "Bool": {
+          "aws:SecureTransport": "true"
+        },
+        "StringEquals": {
+          "s3:x-amz-server-side-encryption": "aws:kms"
+        }
+      }
+    },
+    {
+      "Sid": "AutoCTOAuditImmutableWritePolicy",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": [
+          "arn:aws:iam::123456789012:role/autocto-audit-role",
+          "arn:aws:iam::123456789012:role/autocto-security-role",
+          "arn:aws:iam::123456789012:role/autocto-compliance-role"
+        ]
+      },
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::autocto-audit-logs/*"
+      ],
+      "Condition": {
+        "Bool": {
+          "aws:SecureTransport": "true"
+        },
+        "StringEquals": {
+          "s3:x-amz-server-side-encryption": "aws:kms"
+        }
+      }
+    },
+    {
+      "Sid": "AutoCTOAuditDeleteProtection",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion"
+      ],
+      "Resource": [
+        "arn:aws:s3:::autocto-audit-logs/*"
+      ]
+    },
+    {
+      "Sid": "AutoCTOTerraformStateAccess",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": [
+          "arn:aws:iam::123456789012:role/autocto-terraform-role",
+          "arn:aws:iam::123456789012:role/github-actions-autocto"
+        ]
+      },
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::autocto-terraform-state",
+        "arn:aws:s3:::autocto-terraform-state/*"
+      ],
+      "Condition": {
+        "Bool": {
+          "aws:SecureTransport": "true"
+        }
+      }
+    },
+    {
+      "Sid": "AutoCTOObservabilityAccess",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": [
+          "arn:aws:iam::123456789012:role/autocto-loki-role",
+          "arn:aws:iam::123456789012:role/autocto-tempo-role",
+          "arn:aws:iam::123456789012:role/autocto-prometheus-role"
+        ]
+      },
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::autocto-observability/*",
+        "arn:aws:s3:::autocto-observability"
+      ],
+      "Condition": {
+        "Bool": {
+          "aws:SecureTransport": "true"
+        }
+      }
+    },
+    {
+      "Sid": "AutoCTOEnforceTLSRequests",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::autocto-production",
+        "arn:aws:s3:::autocto-production/*",
+        "arn:aws:s3:::autocto-staging",
+        "arn:aws:s3:::autocto-staging/*",
+        "arn:aws:s3:::autocto-dev",
+        "arn:aws:s3:::autocto-dev/*",
+        "arn:aws:s3:::autocto-audit-logs",
+        "arn:aws:s3:::autocto-audit-logs/*",
+        "arn:aws:s3:::autocto-observability",
+        "arn:aws:s3:::autocto-observability/*",
+        "arn:aws:s3:::autocto-model-artifacts",
+        "arn:aws:s3:::autocto-model-artifacts/*",
+        "arn:aws:s3:::autocto-terraform-state",
+        "arn:aws:s3:::autocto-terraform-state/*"
+      ],
+      "Condition": {
+        "Bool": {
+          "aws:SecureTransport": "false"
+        }
+      }
+    },
+    {
+      "Sid": "AutoCTORequireKMSEncryption",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::autocto-production/*",
+        "arn:aws:s3:::autocto-staging/*",
+        "arn:aws:s3:::autocto-dev/*",
+        "arn:aws:s3:::autocto-audit-logs/*",
+        "arn:aws:s3:::autocto-model-artifacts/*",
+        "arn:aws:s3:::autocto-observability/*",
+        "arn:aws:s3:::autocto-terraform-state/*"
+      ],
+      "Condition": {
+        "StringNotEquals": {
+          "s3:x-amz-server-side-encryption": "aws:kms"
+        }
+      }
+    },
+    {
+      "Sid": "AutoCTORestrictNonGovernedPrincipals",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:PutBucketPolicy",
+        "s3:DeleteBucketPolicy"
+      ],
+      "Resource": [
+        "arn:aws:s3:::autocto-production/*",
+        "arn:aws:s3:::autocto-staging/*",
+        "arn:aws:s3:::autocto-dev/*",
+        "arn:aws:s3:::autocto-audit-logs/*"
+      ],
+      "Condition": {
+        "StringNotLike": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::123456789012:role/autocto-*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "AutoCTOCrossRegionReplicationPolicy",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "s3.amazonaws.com"
+      },
+      "Action": [
+        "s3:ReplicateObject",
+        "s3:ReplicateDelete",
+        "s3:ObjectOwnerOverrideToBucketOwner"
+      ],
+      "Resource": [
+        "arn:aws:s3:::autocto-production/*",
+        "arn:aws:s3:::autocto-audit-logs/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "123456789012"
+        }
+      }
+    }
+  ]
+}

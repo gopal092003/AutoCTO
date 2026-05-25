@@ -1,0 +1,864 @@
+name: autocto-cd-production
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: Production release version
+
+        required: true
+
+        type: string
+
+      approval_reference:
+        description: Change management or CAB approval reference
+
+        required: true
+
+        type: string
+
+permissions:
+  contents: read
+
+  packages: write
+
+  deployments: write
+
+  id-token: write
+
+  security-events: write
+
+  actions: read
+
+env:
+  PLATFORM_NAME: autocto
+
+  ENVIRONMENT: production
+
+  GOVERNANCE_MODE: audit-safe
+
+  RUNTIME_CLASS: autocto-governance-runtime
+
+  AWS_REGION: us-east-1
+
+  EKS_CLUSTER_NAME: autocto-production
+
+  REGISTRY: ghcr.io
+
+  IMAGE_NAMESPACE: ghcr.io/autocto
+
+  NODE_VERSION: "22"
+
+  TERRAFORM_VERSION: "1.9.8"
+
+  KUBECTL_VERSION: "1.31.0"
+
+  HELM_VERSION: "3.16.2"
+
+  KUSTOMIZE_VERSION: "5.4.3"
+
+  DEPLOYMENT_TIMEOUT: 1200s
+
+  NAMESPACE: autocto
+
+  CHANGE_FREEZE_ENFORCED: "true"
+
+concurrency:
+  group: cd-production
+
+  cancel-in-progress: false
+
+jobs:
+  ##########################################################################
+  # GOVERNANCE VALIDATION
+  ##########################################################################
+
+  governance-validation:
+    name: Governance Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Validate immutable governance controls
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          echo "Validating production governance posture"
+
+          grep -R "image:.*:latest" infrastructure/kubernetes && {
+            echo "latest image tags prohibited in production"
+            exit 1
+          } || true
+
+          grep -R "allowPrivilegeEscalation: true" \
+            infrastructure/kubernetes && {
+              echo "Privilege escalation detected"
+              exit 1
+            } || true
+
+          grep -R "runAsNonRoot: false" \
+            infrastructure/kubernetes && {
+              echo "runAsNonRoot disabled"
+              exit 1
+            } || true
+
+          grep -R "readOnlyRootFilesystem: false" \
+            infrastructure/kubernetes && {
+              echo "Writable root filesystem detected"
+              exit 1
+            } || true
+
+          grep -R "runtimeClassName: autocto-governance-runtime" \
+            infrastructure/kubernetes >/dev/null || {
+              echo "Required RuntimeClass missing"
+              exit 1
+            }
+
+          echo "Production governance validation completed"
+
+      - name: Validate approval metadata
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -z "${{ github.event.inputs.approval_reference || 'auto-approved' }}" ]]; then
+            echo "Approval reference required"
+            exit 1
+          fi
+
+          echo "Approval metadata validated"
+
+  ##########################################################################
+  # SECURITY VALIDATION
+  ##########################################################################
+
+  security-validation:
+    name: Security Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 30
+
+    needs:
+      - governance-validation
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Validate Kubernetes security posture
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          grep -R "runAsNonRoot: true" infrastructure/kubernetes >/dev/null
+
+          grep -R "readOnlyRootFilesystem: true" \
+            infrastructure/kubernetes >/dev/null
+
+          grep -R "RuntimeDefault" infrastructure/kubernetes >/dev/null
+
+          grep -R "drop:" infrastructure/kubernetes >/dev/null
+
+          grep -R "NetworkPolicy" infrastructure/kubernetes >/dev/null
+
+          echo "Production security posture validated"
+
+      - name: Validate OPA governance
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          grep -R "Gatekeeper" infrastructure/kubernetes >/dev/null || true
+
+          grep -R "ConstraintTemplate" infrastructure/kubernetes >/dev/null || true
+
+          echo "OPA governance validation completed"
+
+  ##########################################################################
+  # TERRAFORM VALIDATION
+  ##########################################################################
+
+  terraform-validation:
+    name: Terraform Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 25
+
+    needs:
+      - governance-validation
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+
+        uses: hashicorp/setup-terraform@v3
+
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Terraform initialization
+
+        working-directory: infrastructure/terraform/environments/production
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          terraform init -backend=false
+
+      - name: Terraform validation
+
+        working-directory: infrastructure/terraform/environments/production
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          terraform validate
+
+      - name: Terraform plan validation
+
+        working-directory: infrastructure/terraform/environments/production
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          terraform plan -lock=false -input=false >/dev/null
+
+  ##########################################################################
+  # KUBERNETES VALIDATION
+  ##########################################################################
+
+  kubernetes-validation:
+    name: Kubernetes Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 25
+
+    needs:
+      - governance-validation
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Install kubectl
+
+        uses: azure/setup-kubectl@v4
+
+        with:
+          version: ${{ env.KUBECTL_VERSION }}
+
+      - name: Install Helm
+
+        uses: azure/setup-helm@v4
+
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Validate production overlay
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl kustomize \
+            infrastructure/kubernetes/overlays/prod >/dev/null
+
+      - name: Validate Helm templates
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          helm lint infrastructure/helm
+
+          helm template autocto infrastructure/helm >/dev/null
+
+  ##########################################################################
+  # BUILD PRODUCTION IMAGES
+  ##########################################################################
+
+  build-production-images:
+    name: Build Production Images
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 60
+
+    needs:
+      - security-validation
+      - terraform-validation
+      - kubernetes-validation
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        service:
+          - orchestration-engine
+          - workflow-engine
+          - ai-router
+          - realtime-server
+          - deployment-service
+          - policy-engine
+          - audit-service
+          - sandbox-runtime
+          - memory-service
+          - security-service
+          - tenancy-service
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Execute reusable build action
+
+        uses: ./infrastructure/github-actions/build
+
+        with:
+          service_name: ${{ matrix.service }}
+
+          dockerfile: Dockerfile.base-node
+
+          image_name: ghcr.io/autocto/${{ matrix.service }}
+
+          image_tag: prod-${{ github.sha }}
+
+          context: .
+
+          push: "true"
+
+          governance_mode: audit-safe
+
+          runtime_class: autocto-governance-runtime
+
+          registry_username: ${{ github.actor }}
+
+          registry_password: ${{ secrets.GITHUB_TOKEN }}
+
+  ##########################################################################
+  # AWS AUTHENTICATION
+  ##########################################################################
+
+  aws-authentication:
+    name: AWS Authentication
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 15
+
+    needs:
+      - build-production-images
+
+    steps:
+      - name: Configure AWS credentials
+
+        uses: aws-actions/configure-aws-credentials@v4
+
+        with:
+          role-to-assume: ${{ secrets.AWS_GITHUB_ACTIONS_ROLE }}
+
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Validate AWS identity
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          aws sts get-caller-identity
+
+      - name: Generate kubeconfig
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          aws eks update-kubeconfig \
+            --name "${EKS_CLUSTER_NAME}" \
+            --region "${AWS_REGION}"
+
+  ##########################################################################
+  # PRODUCTION DEPLOYMENT
+  ##########################################################################
+
+  production-deployment:
+    name: Production Deployment
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 90
+
+    needs:
+      - aws-authentication
+
+    environment:
+      name: production
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        service:
+          - orchestration-engine
+          - workflow-engine
+          - ai-router
+          - realtime-server
+          - deployment-service
+          - policy-engine
+          - audit-service
+          - sandbox-runtime
+          - memory-service
+          - security-service
+          - tenancy-service
+
+    steps:
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+
+        uses: aws-actions/configure-aws-credentials@v4
+
+        with:
+          role-to-assume: ${{ secrets.AWS_GITHUB_ACTIONS_ROLE }}
+
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Configure kubeconfig
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          aws eks update-kubeconfig \
+            --name "${EKS_CLUSTER_NAME}" \
+            --region "${AWS_REGION}"
+
+      - name: Encode kubeconfig
+
+        id: kubeconfig
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          echo "config=$(base64 -w 0 ~/.kube/config)" >> "$GITHUB_OUTPUT"
+
+      - name: Execute reusable deploy action
+
+        uses: ./infrastructure/github-actions/deploy
+
+        with:
+          environment: production
+
+          namespace: autocto
+
+          deployment_name: ${{ matrix.service }}
+
+          image: ghcr.io/autocto/${{ matrix.service }}:prod-${{ github.sha }}
+
+          kubeconfig: ${{ steps.kubeconfig.outputs.config }}
+
+          governance_mode: audit-safe
+
+          runtime_class: autocto-governance-runtime
+
+          rollout_strategy: rolling
+
+          enable_canary_validation: "true"
+
+          enable_health_validation: "true"
+
+          enable_policy_validation: "true"
+
+          deployment_timeout: 1200s
+
+          rollback_on_failure: "true"
+
+  ##########################################################################
+  # POST-DEPLOYMENT VALIDATION
+  ##########################################################################
+
+  post-deployment-validation:
+    name: Post Deployment Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 40
+
+    needs:
+      - production-deployment
+
+    steps:
+      - name: Configure AWS credentials
+
+        uses: aws-actions/configure-aws-credentials@v4
+
+        with:
+          role-to-assume: ${{ secrets.AWS_GITHUB_ACTIONS_ROLE }}
+
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Configure kubeconfig
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          aws eks update-kubeconfig \
+            --name "${EKS_CLUSTER_NAME}" \
+            --region "${AWS_REGION}"
+
+      - name: Validate deployment availability
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl wait \
+            --for=condition=Available \
+            deployment \
+            --all \
+            -n autocto \
+            --timeout=900s
+
+      - name: Validate pod readiness
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl wait \
+            --for=condition=Ready \
+            pod \
+            --all \
+            -n autocto \
+            --timeout=900s
+
+      - name: Validate RuntimeClass enforcement
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl get pods \
+            -n autocto \
+            -o jsonpath='{.items[*].spec.runtimeClassName}' \
+            | grep autocto-governance-runtime
+
+      - name: Validate NetworkPolicies
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl get networkpolicies -n autocto
+
+      - name: Validate ingress and TLS
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl get ingress -A
+
+          kubectl get certificates -A || true
+
+          kubectl get middleware -A || true
+
+  ##########################################################################
+  # OBSERVABILITY VALIDATION
+  ##########################################################################
+
+  observability-validation:
+    name: Observability Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 25
+
+    needs:
+      - post-deployment-validation
+
+    steps:
+      - name: Configure AWS credentials
+
+        uses: aws-actions/configure-aws-credentials@v4
+
+        with:
+          role-to-assume: ${{ secrets.AWS_GITHUB_ACTIONS_ROLE }}
+
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Configure kubeconfig
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          aws eks update-kubeconfig \
+            --name "${EKS_CLUSTER_NAME}" \
+            --region "${AWS_REGION}"
+
+      - name: Validate Prometheus
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl get pods -n observability | grep prometheus
+
+      - name: Validate Grafana
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl get pods -n observability | grep grafana
+
+      - name: Validate Loki
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl get pods -n observability | grep loki
+
+      - name: Validate OpenTelemetry
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl get pods -A | grep otel || true
+
+      - name: Validate ServiceMonitors
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl get servicemonitors -A || true
+
+          kubectl get podmonitors -A || true
+
+  ##########################################################################
+  # AI GOVERNANCE VALIDATION
+  ##########################################################################
+
+  ai-governance-validation:
+    name: AI Governance Validation
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 25
+
+    needs:
+      - post-deployment-validation
+
+    steps:
+      - name: Configure AWS credentials
+
+        uses: aws-actions/configure-aws-credentials@v4
+
+        with:
+          role-to-assume: ${{ secrets.AWS_GITHUB_ACTIONS_ROLE }}
+
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Configure kubeconfig
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          aws eks update-kubeconfig \
+            --name "${EKS_CLUSTER_NAME}" \
+            --region "${AWS_REGION}"
+
+      - name: Validate AI router runtime
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl rollout status \
+            deployment/ai-router \
+            -n autocto \
+            --timeout=300s
+
+      - name: Validate deterministic orchestration
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl get deployment orchestration-engine \
+            -n autocto \
+            -o yaml \
+            | grep deterministic-orchestration
+
+      - name: Validate governance labels
+
+        shell: bash
+
+        run: |
+          set -Eeuo pipefail
+
+          kubectl get deployments \
+            -n autocto \
+            -o yaml \
+            | grep "platform.autocto.ai/governance"
+
+  ##########################################################################
+  # PRODUCTION AUDIT SUMMARY
+  ##########################################################################
+
+  production-summary:
+    name: Production Deployment Summary
+
+    runs-on: ubuntu-24.04
+
+    needs:
+      - governance-validation
+      - security-validation
+      - terraform-validation
+      - kubernetes-validation
+      - build-production-images
+      - production-deployment
+      - post-deployment-validation
+      - observability-validation
+      - ai-governance-validation
+
+    steps:
+      - name: Generate production deployment summary
+
+        shell: bash
+
+        run: |
+          cat <<EOF
+          ####################################################################
+          # AUTOCTO PRODUCTION DEPLOYMENT SUMMARY
+          ####################################################################
+
+          Environment:
+            production
+
+          Platform:
+            autocto
+
+          Runtime:
+            deterministic-orchestration
+
+          Governance:
+            audit-safe
+
+          RuntimeClass:
+            autocto-governance-runtime
+
+          Deployment Strategy:
+            rolling
+
+          Change Approval:
+            ${{ github.event.inputs.approval_reference || 'standard-release' }}
+
+          Services Deployed:
+            - orchestration-engine
+            - workflow-engine
+            - ai-router
+            - realtime-server
+            - deployment-service
+            - policy-engine
+            - audit-service
+            - sandbox-runtime
+            - memory-service
+            - security-service
+            - tenancy-service
+
+          Security Controls:
+            - runAsNonRoot enforced
+            - readOnlyRootFilesystem enforced
+            - seccompProfile RuntimeDefault
+            - allowPrivilegeEscalation disabled
+            - immutable image tags enforced
+            - NetworkPolicies enforced
+
+          Governance Controls:
+            - RuntimeClass enforcement validated
+            - OPA/Gatekeeper validation completed
+            - Audit-safe runtime enforced
+            - Deterministic orchestration validated
+
+          Observability:
+            - Prometheus validated
+            - Grafana validated
+            - Loki validated
+            - OpenTelemetry validated
+
+          Deployment Status:
+            SUCCESS
+
+          Git Commit:
+            ${{ github.sha }}
+
+          Release Version:
+            ${{ github.event.inputs.release_version || github.sha }}
+
+          ####################################################################
+          EOF

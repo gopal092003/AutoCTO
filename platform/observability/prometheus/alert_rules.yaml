@@ -1,0 +1,596 @@
+groups:
+  - name: autocto-platform-critical-alerts
+    interval: 30s
+
+    rules:
+      ##########################################################################
+      # PLATFORM AVAILABILITY ALERTS
+      ##########################################################################
+
+      - alert: AutoCTOServiceDown
+        expr: |
+          up{
+            namespace="autocto"
+          } == 0
+        for: 2m
+        labels:
+          severity: critical
+          priority: p1
+          category: availability
+          platform.autocto.ai/runtime: deterministic-orchestration
+          platform.autocto.ai/governance: audit-safe
+        annotations:
+          summary: "AutoCTO service is unavailable"
+          description: |
+            Service {{ $labels.job }} in namespace {{ $labels.namespace }}
+            has been unreachable for more than 2 minutes.
+
+            Immediate investigation required.
+
+          runbook_url: https://runbooks.autocto.ai/platform/service-down
+          dashboard_url: https://grafana.autocto.ai/d/platform-overview
+
+      - alert: AutoCTOHighErrorRate
+        expr: |
+          (
+            sum(
+              rate(
+                http_requests_total{
+                  namespace="autocto",
+                  status=~"5.."
+                }[5m]
+              )
+            )
+            /
+            sum(
+              rate(
+                http_requests_total{
+                  namespace="autocto"
+                }[5m]
+              )
+            )
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          priority: p1
+          category: reliability
+        annotations:
+          summary: "High HTTP 5xx error rate detected"
+          description: |
+            AutoCTO platform error rate exceeded 5%
+            for longer than 5 minutes.
+
+            This may indicate:
+            - orchestration instability
+            - deployment failures
+            - dependency outages
+            - policy enforcement failures
+
+          runbook_url: https://runbooks.autocto.ai/platform/high-error-rate
+
+      ##########################################################################
+      # ORCHESTRATION ENGINE ALERTS
+      ##########################################################################
+
+      - alert: AutoCTOWorkflowFailureSpike
+        expr: |
+          sum(
+            rate(
+              autocto_workflow_failures_total[5m]
+            )
+          ) > 5
+        for: 5m
+        labels:
+          severity: critical
+          priority: p1
+          category: orchestration
+        annotations:
+          summary: "Workflow failure spike detected"
+          description: |
+            Workflow failures exceeded acceptable threshold.
+
+            This may indicate:
+            - orchestration deadlocks
+            - agent coordination failures
+            - execution graph corruption
+            - infrastructure instability
+
+          runbook_url: https://runbooks.autocto.ai/orchestration/workflow-failures
+
+      - alert: AutoCTOWorkflowExecutionLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(
+                autocto_workflow_duration_seconds_bucket[5m]
+              )
+            )
+          ) > 120
+        for: 10m
+        labels:
+          severity: warning
+          priority: p2
+          category: orchestration
+        annotations:
+          summary: "Workflow execution latency elevated"
+          description: |
+            P95 workflow execution latency exceeded 120 seconds.
+
+            Potential causes:
+            - queue backpressure
+            - AI provider latency
+            - sandbox execution slowness
+            - database contention
+
+      ##########################################################################
+      # AI ROUTER ALERTS
+      ##########################################################################
+
+      - alert: AutoCTOAIProviderFailure
+        expr: |
+          sum by (provider) (
+            rate(
+              autocto_ai_request_failures_total[5m]
+            )
+          ) > 2
+        for: 3m
+        labels:
+          severity: critical
+          priority: p1
+          category: ai-routing
+        annotations:
+          summary: "AI provider failures detected"
+          description: |
+            AI provider {{ $labels.provider }}
+            is experiencing elevated failure rates.
+
+            Automatic fallback routing may be engaged.
+
+          runbook_url: https://runbooks.autocto.ai/ai-router/provider-failure
+
+      - alert: AutoCTOAIRequestLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (provider, le) (
+              rate(
+                autocto_ai_request_duration_seconds_bucket[5m]
+              )
+            )
+          ) > 30
+        for: 10m
+        labels:
+          severity: warning
+          priority: p2
+          category: ai-routing
+        annotations:
+          summary: "AI request latency elevated"
+          description: |
+            AI provider {{ $labels.provider }}
+            is responding slower than expected.
+
+      - alert: AutoCTOAICostSpike
+        expr: |
+          sum(
+            rate(
+              autocto_ai_cost_usd_total[1h]
+            )
+          ) > 100
+        for: 15m
+        labels:
+          severity: critical
+          priority: p1
+          category: finops
+        annotations:
+          summary: "AI cost spike detected"
+          description: |
+            AI token consumption costs exceeded
+            expected hourly budget thresholds.
+
+            Immediate review recommended.
+
+          runbook_url: https://runbooks.autocto.ai/finops/cost-spike
+
+      ##########################################################################
+      # SANDBOX RUNTIME ALERTS
+      ##########################################################################
+
+      - alert: AutoCTOSandboxExecutionFailures
+        expr: |
+          sum(
+            rate(
+              autocto_sandbox_failures_total[5m]
+            )
+          ) > 3
+        for: 5m
+        labels:
+          severity: critical
+          priority: p1
+          category: sandbox-runtime
+        annotations:
+          summary: "Sandbox execution failures detected"
+          description: |
+            Hardened runtime sandbox failures
+            exceeded safe operational thresholds.
+
+            This may indicate:
+            - Firecracker instability
+            - gVisor runtime issues
+            - resource exhaustion
+            - policy violations
+
+      - alert: AutoCTOSandboxMemoryPressure
+        expr: |
+          sum by (pod) (
+            container_memory_working_set_bytes{
+              namespace="autocto",
+              pod=~".*sandbox-runtime.*"
+            }
+          )
+          /
+          sum by (pod) (
+            kube_pod_container_resource_limits{
+              namespace="autocto",
+              resource="memory"
+            }
+          ) > 0.90
+        for: 10m
+        labels:
+          severity: warning
+          priority: p2
+          category: sandbox-runtime
+        annotations:
+          summary: "Sandbox memory pressure detected"
+          description: |
+            Sandbox runtime pod {{ $labels.pod }}
+            is consuming more than 90% of memory limits.
+
+      ##########################################################################
+      # POLICY ENGINE ALERTS
+      ##########################################################################
+
+      - alert: AutoCTOPolicyDenialSpike
+        expr: |
+          sum(
+            rate(
+              autocto_policy_denials_total[5m]
+            )
+          ) > 10
+        for: 5m
+        labels:
+          severity: warning
+          priority: p2
+          category: governance
+        annotations:
+          summary: "Policy denial spike detected"
+          description: |
+            OPA/Governance policy denials
+            exceeded expected thresholds.
+
+            Review governance decisions immediately.
+
+      - alert: AutoCTOPolicyEvaluationLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(
+                autocto_policy_evaluation_duration_seconds_bucket[5m]
+              )
+            )
+          ) > 5
+        for: 10m
+        labels:
+          severity: warning
+          priority: p2
+          category: governance
+        annotations:
+          summary: "Policy evaluation latency elevated"
+          description: |
+            Governance policy evaluation latency
+            exceeded operational targets.
+
+      ##########################################################################
+      # KUBERNETES RESOURCE ALERTS
+      ##########################################################################
+
+      - alert: AutoCTOPodCrashLooping
+        expr: |
+          rate(
+            kube_pod_container_status_restarts_total{
+              namespace="autocto"
+            }[10m]
+          ) > 0
+        for: 10m
+        labels:
+          severity: critical
+          priority: p1
+          category: kubernetes
+        annotations:
+          summary: "Pod crash looping detected"
+          description: |
+            Pod {{ $labels.pod }}
+            is restarting repeatedly.
+
+            Possible causes:
+            - invalid deployment
+            - OOM kill
+            - configuration corruption
+            - dependency failures
+
+      - alert: AutoCTOCPUUtilizationHigh
+        expr: |
+          (
+            sum(
+              rate(
+                container_cpu_usage_seconds_total{
+                  namespace="autocto",
+                  container!="POD"
+                }[5m]
+              )
+            )
+            /
+            sum(
+              kube_pod_container_resource_limits{
+                namespace="autocto",
+                resource="cpu"
+              }
+            )
+          ) > 0.85
+        for: 15m
+        labels:
+          severity: warning
+          priority: p2
+          category: infrastructure
+        annotations:
+          summary: "Cluster CPU utilization high"
+          description: |
+            AutoCTO cluster CPU utilization
+            exceeded 85%.
+
+      - alert: AutoCTOMemoryUtilizationHigh
+        expr: |
+          (
+            sum(
+              container_memory_working_set_bytes{
+                namespace="autocto",
+                container!="POD"
+              }
+            )
+            /
+            sum(
+              kube_pod_container_resource_limits{
+                namespace="autocto",
+                resource="memory"
+              }
+            )
+          ) > 0.90
+        for: 15m
+        labels:
+          severity: critical
+          priority: p1
+          category: infrastructure
+        annotations:
+          summary: "Cluster memory utilization high"
+          description: |
+            AutoCTO cluster memory utilization
+            exceeded 90%.
+
+      - alert: AutoCTOPersistentVolumeUsageHigh
+        expr: |
+          (
+            kubelet_volume_stats_used_bytes{
+              namespace="autocto"
+            }
+            /
+            kubelet_volume_stats_capacity_bytes{
+              namespace="autocto"
+            }
+          ) > 0.85
+        for: 15m
+        labels:
+          severity: warning
+          priority: p2
+          category: storage
+        annotations:
+          summary: "Persistent volume nearing capacity"
+          description: |
+            PVC {{ $labels.persistentvolumeclaim }}
+            exceeded 85% utilization.
+
+      ##########################################################################
+      # SECURITY ALERTS
+      ##########################################################################
+
+      - alert: AutoCTONetworkPolicyViolation
+        expr: |
+          sum(
+            rate(
+              autocto_network_policy_violations_total[5m]
+            )
+          ) > 0
+        for: 2m
+        labels:
+          severity: critical
+          priority: p1
+          category: security
+        annotations:
+          summary: "Network policy violations detected"
+          description: |
+            Kubernetes NetworkPolicy violations
+            were detected within the AutoCTO platform.
+
+            Immediate security review required.
+
+      - alert: AutoCTOUnauthorizedRuntimeOperation
+        expr: |
+          sum(
+            rate(
+              autocto_runtime_policy_violations_total[5m]
+            )
+          ) > 0
+        for: 1m
+        labels:
+          severity: critical
+          priority: p0
+          category: security
+        annotations:
+          summary: "Unauthorized runtime operation detected"
+          description: |
+            Runtime governance violation detected.
+
+            Potential unauthorized or dangerous execution attempt.
+
+          runbook_url: https://runbooks.autocto.ai/security/runtime-violation
+
+      ##########################################################################
+      # REDIS ALERTS
+      ##########################################################################
+
+      - alert: AutoCTORedisMemoryPressure
+        expr: |
+          redis_memory_used_bytes
+          /
+          redis_config_maxmemory > 0.90
+        for: 10m
+        labels:
+          severity: warning
+          priority: p2
+          category: cache
+        annotations:
+          summary: "Redis memory pressure detected"
+          description: |
+            Redis memory consumption exceeded 90%
+            of configured maxmemory threshold.
+
+      ##########################################################################
+      # POSTGRES ALERTS
+      ##########################################################################
+
+      - alert: AutoCTOPostgresConnectionSaturation
+        expr: |
+          sum(
+            pg_stat_activity_count
+          )
+          /
+          sum(
+            pg_settings_max_connections
+          ) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+          priority: p2
+          category: database
+        annotations:
+          summary: "Postgres connection saturation"
+          description: |
+            PostgreSQL connection pool utilization
+            exceeded 85%.
+
+      - alert: AutoCTOPostgresReplicationLag
+        expr: |
+          pg_replication_lag_seconds > 30
+        for: 5m
+        labels:
+          severity: critical
+          priority: p1
+          category: database
+        annotations:
+          summary: "Postgres replication lag elevated"
+          description: |
+            PostgreSQL replication lag exceeded
+            30 seconds.
+
+      ##########################################################################
+      # AUDIT SERVICE ALERTS
+      ##########################################################################
+
+      - alert: AutoCTOAuditPipelineBackpressure
+        expr: |
+          sum(
+            rate(
+              autocto_audit_event_queue_depth[5m]
+            )
+          ) > 1000
+        for: 10m
+        labels:
+          severity: warning
+          priority: p2
+          category: audit
+        annotations:
+          summary: "Audit pipeline backpressure detected"
+          description: |
+            Audit event ingestion pipeline
+            is accumulating backlog beyond safe thresholds.
+
+      ##########################################################################
+      # TENANCY & QUOTA ALERTS
+      ##########################################################################
+
+      - alert: AutoCTOTenantQuotaExceeded
+        expr: |
+          autocto_tenant_quota_utilization_ratio > 1
+        for: 2m
+        labels:
+          severity: warning
+          priority: p2
+          category: tenancy
+        annotations:
+          summary: "Tenant quota exceeded"
+          description: |
+            Tenant {{ $labels.tenant_id }}
+            exceeded allocated resource quotas.
+
+      ##########################################################################
+      # OBSERVABILITY STACK ALERTS
+      ##########################################################################
+
+      - alert: AutoCTOPrometheusTargetMissing
+        expr: |
+          up == 0
+        for: 10m
+        labels:
+          severity: warning
+          priority: p2
+          category: observability
+        annotations:
+          summary: "Prometheus scrape target missing"
+          description: |
+            Prometheus target {{ $labels.instance }}
+            is unavailable.
+
+      - alert: AutoCTOLokiIngestionFailures
+        expr: |
+          sum(
+            rate(
+              loki_distributor_ingester_appends_failures_total[5m]
+            )
+          ) > 0
+        for: 5m
+        labels:
+          severity: warning
+          priority: p2
+          category: observability
+        annotations:
+          summary: "Loki ingestion failures detected"
+          description: |
+            Loki log ingestion failures detected
+            within observability pipeline.
+
+      - alert: AutoCTOGrafanaUnavailable
+        expr: |
+          up{
+            job="grafana"
+          } == 0
+        for: 5m
+        labels:
+          severity: warning
+          priority: p2
+          category: observability
+        annotations:
+          summary: "Grafana unavailable"
+          description: |
+            Grafana service is unreachable.
+            Dashboard visibility impacted.

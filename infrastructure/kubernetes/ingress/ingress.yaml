@@ -1,0 +1,272 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: autocto-platform-ingress
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-platform-ingress
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+  annotations:
+    kubernetes.io/ingress.class: traefik
+
+    cert-manager.io/cluster-issuer: autocto-letsencrypt-production
+
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+
+    traefik.ingress.kubernetes.io/router.middlewares: >-
+      autocto-autocto-chain-default@kubernetescrd
+
+    traefik.ingress.kubernetes.io/router.tls: "true"
+
+    traefik.ingress.kubernetes.io/service.serversscheme: http
+spec:
+  ingressClassName: traefik
+
+  tls:
+    - hosts:
+        - autocto.ai
+        - www.autocto.ai
+        - app.autocto.ai
+
+      secretName: autocto-platform-tls-secret
+
+  rules:
+    - host: autocto.ai
+
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+
+            backend:
+              service:
+                name: autocto-api-gateway
+                port:
+                  number: 8080
+
+    - host: www.autocto.ai
+
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+
+            backend:
+              service:
+                name: autocto-api-gateway
+                port:
+                  number: 8080
+
+    - host: app.autocto.ai
+
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+
+            backend:
+              service:
+                name: autocto-api-gateway
+                port:
+                  number: 8080
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: autocto-api-ingress
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-api-ingress
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+  annotations:
+    kubernetes.io/ingress.class: traefik
+
+    cert-manager.io/cluster-issuer: autocto-letsencrypt-production
+
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+
+    traefik.ingress.kubernetes.io/router.middlewares: >-
+      autocto-autocto-chain-api@kubernetescrd
+
+    traefik.ingress.kubernetes.io/router.tls: "true"
+
+    traefik.ingress.kubernetes.io/service.serversscheme: http
+spec:
+  ingressClassName: traefik
+
+  tls:
+    - hosts:
+        - api.autocto.ai
+
+      secretName: autocto-platform-tls-secret
+
+  rules:
+    - host: api.autocto.ai
+
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+
+            backend:
+              service:
+                name: autocto-api-gateway
+                port:
+                  number: 8080
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: autocto-websocket-ingress
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-websocket-ingress
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+  annotations:
+    kubernetes.io/ingress.class: traefik
+
+    cert-manager.io/cluster-issuer: autocto-letsencrypt-production
+
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+
+    traefik.ingress.kubernetes.io/router.middlewares: >-
+      autocto-autocto-websocket@kubernetescrd,\
+      autocto-autocto-chain-api@kubernetescrd
+
+    traefik.ingress.kubernetes.io/router.tls: "true"
+
+    traefik.ingress.kubernetes.io/service.serversscheme: http
+spec:
+  ingressClassName: traefik
+
+  tls:
+    - hosts:
+        - ws.autocto.ai
+
+      secretName: autocto-platform-tls-secret
+
+  rules:
+    - host: ws.autocto.ai
+
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+
+            backend:
+              service:
+                name: autocto-realtime-server
+                port:
+                  number: 8081
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: autocto-deployment-ingress
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-deployment-ingress
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+  annotations:
+    kubernetes.io/ingress.class: traefik
+
+    cert-manager.io/cluster-issuer: autocto-letsencrypt-production
+
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+
+    traefik.ingress.kubernetes.io/router.middlewares: >-
+      autocto-autocto-chain-api@kubernetescrd
+
+    traefik.ingress.kubernetes.io/router.tls: "true"
+
+    traefik.ingress.kubernetes.io/service.serversscheme: http
+spec:
+  ingressClassName: traefik
+
+  tls:
+    - hosts:
+        - deploy.autocto.ai
+
+      secretName: autocto-platform-tls-secret
+
+  rules:
+    - host: deploy.autocto.ai
+
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+
+            backend:
+              service:
+                name: autocto-deployment-service
+                port:
+                  number: 8080
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: autocto-audit-ingress
+  namespace: security
+  labels:
+    app.kubernetes.io/name: autocto-audit-ingress
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+  annotations:
+    kubernetes.io/ingress.class: traefik
+
+    cert-manager.io/cluster-issuer: autocto-letsencrypt-production
+
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+
+    traefik.ingress.kubernetes.io/router.middlewares: >-
+      autocto-autocto-chain-api@kubernetescrd
+
+    traefik.ingress.kubernetes.io/router.tls: "true"
+
+    traefik.ingress.kubernetes.io/service.serversscheme: http
+spec:
+  ingressClassName: traefik
+
+  tls:
+    - hosts:
+        - audit.autocto.ai
+
+      secretName: autocto-platform-tls-secret
+
+  rules:
+    - host: audit.autocto.ai
+
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+
+            backend:
+              service:
+                name: autocto-audit-service
+                port:
+                  number: 8080

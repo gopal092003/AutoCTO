@@ -1,0 +1,236 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: autocto-security-headers
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-security-headers
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  headers:
+    browserXssFilter: true
+
+    contentTypeNosniff: true
+
+    customFrameOptionsValue: "DENY"
+
+    referrerPolicy: "strict-origin-when-cross-origin"
+
+    stsSeconds: 31536000
+
+    stsIncludeSubdomains: true
+
+    stsPreload: true
+
+    forceSTSHeader: true
+
+    customRequestHeaders:
+      X-Forwarded-Proto: "https"
+
+    customResponseHeaders:
+      X-Robots-Tag: "noindex,nofollow"
+
+    contentSecurityPolicy: >-
+      default-src 'self';
+      img-src 'self' data: https:;
+      script-src 'self' 'unsafe-inline';
+      style-src 'self' 'unsafe-inline';
+      connect-src 'self' https: wss:;
+      font-src 'self' data:;
+      object-src 'none';
+      frame-ancestors 'none';
+      base-uri 'self';
+      form-action 'self';
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: autocto-rate-limit
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-rate-limit
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  rateLimit:
+    average: 100
+    burst: 200
+
+    period: 1m
+
+    sourceCriterion:
+      ipStrategy:
+        depth: 2
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: autocto-api-rate-limit
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-api-rate-limit
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  rateLimit:
+    average: 500
+    burst: 1000
+
+    period: 1m
+
+    sourceCriterion:
+      requestHeaderName: X-API-Key
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: autocto-compress
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-compress
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  compress: {}
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: autocto-cors
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-cors
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  headers:
+    accessControlAllowMethods:
+      - GET
+      - POST
+      - PUT
+      - PATCH
+      - DELETE
+      - OPTIONS
+
+    accessControlAllowHeaders:
+      - Authorization
+      - Content-Type
+      - X-Requested-With
+      - X-API-Key
+      - X-Trace-Id
+
+    accessControlAllowOriginList:
+      - https://autocto.ai
+      - https://www.autocto.ai
+      - https://app.autocto.ai
+
+    accessControlAllowCredentials: true
+
+    accessControlMaxAge: 86400
+
+    addVaryHeader: true
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: autocto-websocket
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-websocket
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  headers:
+    customRequestHeaders:
+      Connection: "Upgrade"
+      Upgrade: "websocket"
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: autocto-auth-forward
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-auth-forward
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  forwardAuth:
+    address: http://autocto-api-gateway.autocto.svc.cluster.local/auth/validate
+
+    trustForwardHeader: true
+
+    authResponseHeaders:
+      - X-User-Id
+      - X-User-Role
+      - X-Tenant-Id
+      - X-Session-Id
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: autocto-chain-default
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-chain-default
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  chain:
+    middlewares:
+      - name: autocto-security-headers
+
+      - name: autocto-rate-limit
+
+      - name: autocto-compress
+
+      - name: autocto-cors
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: autocto-chain-api
+  namespace: autocto
+  labels:
+    app.kubernetes.io/name: autocto-chain-api
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: deterministic-orchestration
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+spec:
+  chain:
+    middlewares:
+      - name: autocto-security-headers
+
+      - name: autocto-api-rate-limit
+
+      - name: autocto-auth-forward
+
+      - name: autocto-compress
+
+      - name: autocto-cors

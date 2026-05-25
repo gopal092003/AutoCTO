@@ -1,0 +1,609 @@
+syntax = "proto3";
+
+package autocto.orchestration.v1;
+
+option go_package = "github.com/autocto/orchestration/gen/go/orchestration/v1";
+option java_multiple_files = true;
+option java_package = "com.autocto.orchestration.v1";
+option java_outer_classname = "OrchestrationProto";
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+
+/*
+=========================================================
+Orchestration Service
+=========================================================
+*/
+
+service OrchestrationService {
+
+  /*
+  =======================================================
+  Execution Lifecycle
+  =======================================================
+  */
+
+  rpc StartExecution (
+    StartExecutionRequest
+  ) returns (
+    StartExecutionResponse
+  );
+
+  rpc ResumeExecution (
+    ResumeExecutionRequest
+  ) returns (
+    ResumeExecutionResponse
+  );
+
+  rpc CancelExecution (
+    CancelExecutionRequest
+  ) returns (
+    CancelExecutionResponse
+  );
+
+  rpc PauseExecution (
+    PauseExecutionRequest
+  ) returns (
+    PauseExecutionResponse
+  );
+
+  /*
+  =======================================================
+  Queries
+  =======================================================
+  */
+
+  rpc GetExecution (
+    GetExecutionRequest
+  ) returns (
+    GetExecutionResponse
+  );
+
+  rpc ListExecutions (
+    ListExecutionsRequest
+  ) returns (
+    ListExecutionsResponse
+  );
+
+  rpc GetExecutionResult (
+    GetExecutionResultRequest
+  ) returns (
+    GetExecutionResultResponse
+  );
+
+  /*
+  =======================================================
+  Streaming
+  =======================================================
+  */
+
+  rpc StreamExecutionLogs (
+    StreamExecutionLogsRequest
+  ) returns (
+    stream ExecutionLogEvent
+  );
+
+  rpc StreamExecutionEvents (
+    StreamExecutionEventsRequest
+  ) returns (
+    stream ExecutionEvent
+  );
+
+  /*
+  =======================================================
+  Coordination
+  =======================================================
+  */
+
+  rpc CoordinateAgents (
+    CoordinateAgentsRequest
+  ) returns (
+    CoordinateAgentsResponse
+  );
+
+  rpc GetCoordinationPlan (
+    GetCoordinationPlanRequest
+  ) returns (
+    GetCoordinationPlanResponse
+  );
+}
+
+
+/*
+=========================================================
+Execution Status
+=========================================================
+*/
+
+enum ExecutionStatus {
+  EXECUTION_STATUS_UNSPECIFIED = 0;
+
+  EXECUTION_STATUS_PENDING = 1;
+
+  EXECUTION_STATUS_RUNNING = 2;
+
+  EXECUTION_STATUS_COMPLETED = 3;
+
+  EXECUTION_STATUS_FAILED = 4;
+
+  EXECUTION_STATUS_CANCELLED = 5;
+
+  EXECUTION_STATUS_PAUSED = 6;
+
+  EXECUTION_STATUS_RETRYING = 7;
+}
+
+
+/*
+=========================================================
+Step Status
+=========================================================
+*/
+
+enum StepStatus {
+  STEP_STATUS_UNSPECIFIED = 0;
+
+  STEP_STATUS_PENDING = 1;
+
+  STEP_STATUS_READY = 2;
+
+  STEP_STATUS_RUNNING = 3;
+
+  STEP_STATUS_COMPLETED = 4;
+
+  STEP_STATUS_FAILED = 5;
+
+  STEP_STATUS_SKIPPED = 6;
+
+  STEP_STATUS_RETRYING = 7;
+}
+
+
+/*
+=========================================================
+Execution Step
+=========================================================
+*/
+
+message ExecutionStep {
+
+  string id = 1;
+
+  string name = 2;
+
+  string step_type = 3;
+
+  string handler = 4;
+
+  repeated string depends_on = 5;
+
+  google.protobuf.Struct configuration = 6;
+
+  google.protobuf.Struct inputs = 7;
+
+  google.protobuf.Struct outputs = 8;
+
+  StepStatus status = 9;
+
+  int32 attempts = 10;
+
+  string error = 11;
+
+  google.protobuf.Timestamp started_at = 12;
+
+  google.protobuf.Timestamp completed_at = 13;
+
+  int32 timeout_ms = 14;
+}
+
+
+/*
+=========================================================
+Execution Plan
+=========================================================
+*/
+
+message ExecutionPlan {
+
+  string id = 1;
+
+  string workflow_id = 2;
+
+  string triggered_by_id = 3;
+
+  ExecutionStatus status = 4;
+
+  repeated ExecutionStep steps = 5;
+
+  google.protobuf.Struct input_data = 6;
+
+  google.protobuf.Struct context = 7;
+
+  google.protobuf.Struct metadata = 8;
+
+  string correlation_id = 9;
+
+  google.protobuf.Timestamp started_at = 10;
+
+  google.protobuf.Timestamp completed_at = 11;
+}
+
+
+/*
+=========================================================
+Execution Result
+=========================================================
+*/
+
+message ExecutionResult {
+
+  string execution_id = 1;
+
+  string workflow_id = 2;
+
+  string triggered_by_id = 3;
+
+  ExecutionStatus status = 4;
+
+  google.protobuf.Struct outputs = 5;
+
+  google.protobuf.Struct context = 6;
+
+  google.protobuf.Struct metadata = 7;
+
+  string error = 8;
+
+  repeated StepResult step_results = 9;
+
+  google.protobuf.Timestamp started_at = 10;
+
+  google.protobuf.Timestamp completed_at = 11;
+
+  string correlation_id = 12;
+}
+
+
+/*
+=========================================================
+Step Result
+=========================================================
+*/
+
+message StepResult {
+
+  string step_id = 1;
+
+  string step_name = 2;
+
+  string step_type = 3;
+
+  ExecutionStatus status = 4;
+
+  int32 duration_ms = 5;
+
+  int32 attempts = 6;
+
+  google.protobuf.Struct outputs = 7;
+
+  string error = 8;
+}
+
+
+/*
+=========================================================
+Start Execution
+=========================================================
+*/
+
+message StartExecutionRequest {
+
+  string workflow_id = 1;
+
+  string triggered_by_id = 2;
+
+  google.protobuf.Struct input_data = 3;
+
+  google.protobuf.Struct context = 4;
+
+  google.protobuf.Struct metadata = 5;
+
+  string correlation_id = 6;
+}
+
+
+message StartExecutionResponse {
+
+  string execution_id = 1;
+
+  ExecutionStatus status = 2;
+
+  google.protobuf.Timestamp started_at = 3;
+}
+
+
+/*
+=========================================================
+Resume Execution
+=========================================================
+*/
+
+message ResumeExecutionRequest {
+
+  string execution_id = 1;
+
+  string resumed_by_id = 2;
+
+  string reason = 3;
+
+  google.protobuf.Struct metadata = 4;
+}
+
+
+message ResumeExecutionResponse {
+
+  string execution_id = 1;
+
+  ExecutionStatus status = 2;
+
+  google.protobuf.Timestamp resumed_at = 3;
+}
+
+
+/*
+=========================================================
+Pause Execution
+=========================================================
+*/
+
+message PauseExecutionRequest {
+
+  string execution_id = 1;
+
+  string paused_by_id = 2;
+
+  string reason = 3;
+}
+
+
+message PauseExecutionResponse {
+
+  string execution_id = 1;
+
+  ExecutionStatus status = 2;
+
+  google.protobuf.Timestamp paused_at = 3;
+}
+
+
+/*
+=========================================================
+Cancel Execution
+=========================================================
+*/
+
+message CancelExecutionRequest {
+
+  string execution_id = 1;
+
+  string cancelled_by_id = 2;
+
+  string reason = 3;
+}
+
+
+message CancelExecutionResponse {
+
+  string execution_id = 1;
+
+  ExecutionStatus status = 2;
+
+  google.protobuf.Timestamp cancelled_at = 3;
+}
+
+
+/*
+=========================================================
+Get Execution
+=========================================================
+*/
+
+message GetExecutionRequest {
+
+  string execution_id = 1;
+}
+
+
+message GetExecutionResponse {
+
+  ExecutionPlan execution = 1;
+}
+
+
+/*
+=========================================================
+List Executions
+=========================================================
+*/
+
+message ListExecutionsRequest {
+
+  string workflow_id = 1;
+
+  ExecutionStatus status = 2;
+
+  int32 limit = 3;
+
+  int32 offset = 4;
+}
+
+
+message ListExecutionsResponse {
+
+  repeated ExecutionPlan executions = 1;
+
+  int32 total = 2;
+}
+
+
+/*
+=========================================================
+Execution Result Query
+=========================================================
+*/
+
+message GetExecutionResultRequest {
+
+  string execution_id = 1;
+}
+
+
+message GetExecutionResultResponse {
+
+  ExecutionResult result = 1;
+}
+
+
+/*
+=========================================================
+Logs Streaming
+=========================================================
+*/
+
+message StreamExecutionLogsRequest {
+
+  string execution_id = 1;
+}
+
+
+message ExecutionLogEvent {
+
+  string execution_id = 1;
+
+  string step_id = 2;
+
+  string level = 3;
+
+  string message = 4;
+
+  google.protobuf.Timestamp timestamp = 5;
+
+  google.protobuf.Struct metadata = 6;
+}
+
+
+/*
+=========================================================
+Execution Events Streaming
+=========================================================
+*/
+
+message StreamExecutionEventsRequest {
+
+  string execution_id = 1;
+}
+
+
+message ExecutionEvent {
+
+  string execution_id = 1;
+
+  string event_type = 2;
+
+  string step_id = 3;
+
+  ExecutionStatus status = 4;
+
+  google.protobuf.Struct payload = 5;
+
+  google.protobuf.Timestamp timestamp = 6;
+}
+
+
+/*
+=========================================================
+Agent Coordination
+=========================================================
+*/
+
+message CoordinateAgentsRequest {
+
+  string workflow_id = 1;
+
+  string execution_id = 2;
+
+  google.protobuf.Struct payload = 3;
+
+  google.protobuf.Struct metadata = 4;
+}
+
+
+message CoordinateAgentsResponse {
+
+  string coordination_id = 1;
+
+  ExecutionStatus status = 2;
+
+  google.protobuf.Timestamp started_at = 3;
+}
+
+
+/*
+=========================================================
+Coordination Plan
+=========================================================
+*/
+
+message CoordinationTask {
+
+  string id = 1;
+
+  string name = 2;
+
+  string description = 3;
+
+  string capability = 4;
+
+  string assigned_agent_id = 5;
+
+  ExecutionStatus status = 6;
+
+  google.protobuf.Struct payload = 7;
+
+  google.protobuf.Struct result = 8;
+
+  string error = 9;
+}
+
+
+message CoordinationPlan {
+
+  string id = 1;
+
+  string workflow_id = 2;
+
+  string execution_id = 3;
+
+  repeated CoordinationTask tasks = 4;
+
+  ExecutionStatus status = 5;
+
+  google.protobuf.Timestamp started_at = 6;
+
+  google.protobuf.Timestamp completed_at = 7;
+
+  google.protobuf.Struct metadata = 8;
+}
+
+
+message GetCoordinationPlanRequest {
+
+  string coordination_id = 1;
+}
+
+
+message GetCoordinationPlanResponse {
+
+  CoordinationPlan plan = 1;
+}

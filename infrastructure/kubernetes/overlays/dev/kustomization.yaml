@@ -1,0 +1,88 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: autocto
+
+resources:
+  - ../../base
+
+patchesStrategicMerge:
+  - patches/replicas.yaml
+
+commonLabels:
+  environment: dev
+  platform.autocto.ai/environment: development
+  platform.autocto.ai/runtime: deterministic-orchestration
+  platform.autocto.ai/governance: audit-safe
+
+commonAnnotations:
+  platform.autocto.ai/deployment-environment: development
+  platform.autocto.ai/change-management: manual
+  platform.autocto.ai/owner: platform-engineering
+
+images:
+  - name: ghcr.io/autocto/api-gateway
+    newTag: dev
+
+  - name: ghcr.io/autocto/orchestration-engine
+    newTag: dev
+
+  - name: ghcr.io/autocto/workflow-engine
+    newTag: dev
+
+  - name: ghcr.io/autocto/realtime-server
+    newTag: dev
+
+  - name: ghcr.io/autocto/audit-service
+    newTag: dev
+
+  - name: ghcr.io/autocto/security-service
+    newTag: dev
+
+  - name: ghcr.io/autocto/sandbox-runtime
+    newTag: dev
+
+  - name: ghcr.io/autocto/policy-engine
+    newTag: dev
+
+  - name: ghcr.io/autocto/cost-service
+    newTag: dev
+
+  - name: ghcr.io/autocto/tenancy-service
+    newTag: dev
+
+  - name: ghcr.io/autocto/capability-registry
+    newTag: dev
+
+  - name: ghcr.io/autocto/deployment-service
+    newTag: dev
+
+  - name: ghcr.io/autocto/memory-service
+    newTag: dev
+
+  - name: ghcr.io/autocto/repo-service
+    newTag: dev
+
+  - name: ghcr.io/autocto/ai-router
+    newTag: dev
+
+configMapGenerator:
+  - name: autocto-dev-config
+
+    behavior: merge
+
+    literals:
+      - NODE_ENV=development
+      - PLATFORM_RUNTIME=deterministic-orchestration
+      - GOVERNANCE_MODE=audit-safe
+      - ENABLE_METRICS=true
+      - ENABLE_RUNTIME_SANDBOXING=true
+      - ENABLE_GOVERNANCE_ENFORCEMENT=true
+      - ENABLE_IMMUTABLE_AUDIT_TRAIL=true
+      - DEPLOYMENT_ROLLOUT_STRATEGY=rolling
+      - VECTOR_INDEX_PROVIDER=pgvector
+      - DEFAULT_MODEL_PROVIDER=openai
+      - DEFAULT_MODEL_NAME=gpt-5.5
+
+generatorOptions:
+  disableNameSuffixHash: true

@@ -1,0 +1,250 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+
+  "globalDependencies": [
+    "**/.env",
+    "**/.env.local",
+    "**/.env.development",
+    "**/.env.production",
+    "pnpm-lock.yaml",
+    "turbo.json"
+  ],
+
+  "globalEnv": [
+    "NODE_ENV",
+    "DATABASE_URL",
+    "REDIS_URL",
+    "KAFKA_BROKERS",
+    "SUPABASE_URL",
+    "SUPABASE_ANON_KEY",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "GOOGLE_API_KEY",
+    "JWT_SECRET",
+    "NEXTAUTH_SECRET",
+    "NEXTAUTH_URL",
+    "SENTRY_DSN",
+    "OTEL_EXPORTER_OTLP_ENDPOINT",
+    "VERCEL_TOKEN",
+    "RENDER_API_KEY",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_REGION"
+  ],
+
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [
+        "dist/**",
+        ".next/**",
+        "build/**",
+        "coverage/**",
+        "public/build/**"
+      ]
+    },
+
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+
+    "start": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": ["build"]
+    },
+
+    "lint": {
+      "dependsOn": ["^lint"],
+      "outputs": []
+    },
+
+    "typecheck": {
+      "dependsOn": ["^typecheck"],
+      "outputs": []
+    },
+
+    "test": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "coverage/**",
+        "test-results/**"
+      ]
+    },
+
+    "test:e2e": {
+      "dependsOn": [
+        "build"
+      ],
+      "cache": false,
+      "persistent": false,
+      "outputs": [
+        "playwright-report/**",
+        "test-results/**"
+      ]
+    },
+
+    "test:integration": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "coverage/**"
+      ]
+    },
+
+    "test:security": {
+      "dependsOn": [
+        "^build"
+      ],
+      "cache": false,
+      "outputs": [
+        "security-reports/**"
+      ]
+    },
+
+    "test:load": {
+      "cache": false,
+      "outputs": [
+        "load-reports/**"
+      ]
+    },
+
+    "bench": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "benchmarks/**"
+      ]
+    },
+
+    "analyze": {
+      "dependsOn": [
+        "build"
+      ],
+      "outputs": [
+        ".analysis/**"
+      ]
+    },
+
+    "docs": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "docs/generated/**"
+      ]
+    },
+
+    "clean": {
+      "cache": false
+    },
+
+    "format": {
+      "cache": false
+    },
+
+    "format:check": {
+      "outputs": []
+    },
+
+    "db:generate": {
+      "cache": false,
+      "outputs": [
+        "packages/database/generated/**"
+      ]
+    },
+
+    "db:migrate": {
+      "cache": false,
+      "persistent": false
+    },
+
+    "db:seed": {
+      "cache": false
+    },
+
+    "docker:build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "cache": false
+    },
+
+    "docker:push": {
+      "dependsOn": [
+        "docker:build"
+      ],
+      "cache": false
+    },
+
+    "deploy:staging": {
+      "dependsOn": [
+        "build",
+        "test"
+      ],
+      "cache": false
+    },
+
+    "deploy:production": {
+      "dependsOn": [
+        "build",
+        "test",
+        "test:security"
+      ],
+      "cache": false
+    },
+
+    "security:scan": {
+      "cache": false,
+      "outputs": [
+        "security-reports/**"
+      ]
+    },
+
+    "sbom": {
+      "outputs": [
+        "sbom/**"
+      ]
+    },
+
+    "agent:evaluate": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "evaluations/**"
+      ]
+    },
+
+    "workflow:validate": {
+      "outputs": [
+        ".workflow-cache/**"
+      ]
+    },
+
+    "infra:plan": {
+      "cache": false,
+      "outputs": [
+        ".terraform/**"
+      ]
+    },
+
+    "infra:apply": {
+      "cache": false
+    },
+
+    "infra:destroy": {
+      "cache": false
+    },
+
+    "observability:sync": {
+      "cache": false
+    }
+  }
+}

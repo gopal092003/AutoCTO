@@ -1,0 +1,536 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nats-jetstream-config
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: nats
+    app.kubernetes.io/component: jetstream
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+data:
+  jetstream.conf: |
+    ############################################################################
+    # AUTOCTO NATS JETSTREAM CONFIGURATION
+    ############################################################################
+
+    server_name: autocto-nats
+
+    ############################################################################
+    # LOGGING
+    ############################################################################
+
+    debug: false
+    trace: false
+
+    logtime: true
+
+    max_traced_msg_len: 0
+
+    ############################################################################
+    # NETWORKING
+    ############################################################################
+
+    port: 4222
+
+    http: 8222
+
+    https_port: 8443
+
+    ############################################################################
+    # TLS CONFIGURATION
+    ############################################################################
+
+    tls {
+      cert_file: "/etc/nats/certs/tls.crt"
+      key_file: "/etc/nats/certs/tls.key"
+
+      ca_file: "/etc/nats/certs/ca.crt"
+
+      verify: true
+      verify_and_map: true
+
+      timeout: 5
+    }
+
+    ############################################################################
+    # CLUSTERING
+    ############################################################################
+
+    cluster {
+      name: autocto-nats-cluster
+
+      port: 6222
+
+      routes = [
+        nats://autocto-nats-0.autocto-nats.autocto.svc.cluster.local:6222
+        nats://autocto-nats-1.autocto-nats.autocto.svc.cluster.local:6222
+        nats://autocto-nats-2.autocto-nats.autocto.svc.cluster.local:6222
+      ]
+
+      tls {
+        cert_file: "/etc/nats/certs/tls.crt"
+        key_file: "/etc/nats/certs/tls.key"
+
+        ca_file: "/etc/nats/certs/ca.crt"
+
+        verify: true
+      }
+
+      cluster_advertise: $CLUSTER_ADVERTISE
+      connect_retries: 30
+    }
+
+    ############################################################################
+    # LEAFNODES
+    ############################################################################
+
+    leafnodes {
+      port: 7422
+
+      tls {
+        cert_file: "/etc/nats/certs/tls.crt"
+        key_file: "/etc/nats/certs/tls.key"
+
+        ca_file: "/etc/nats/certs/ca.crt"
+
+        verify: true
+      }
+    }
+
+    ############################################################################
+    # GATEWAY
+    ############################################################################
+
+    gateway {
+      name: autocto-gateway
+
+      port: 7522
+
+      tls {
+        cert_file: "/etc/nats/certs/tls.crt"
+        key_file: "/etc/nats/certs/tls.key"
+
+        ca_file: "/etc/nats/certs/ca.crt"
+
+        verify: true
+      }
+    }
+
+    ############################################################################
+    # AUTHORIZATION
+    ############################################################################
+
+    authorization {
+      default_permissions = {
+        publish = [
+          "orchestration.>"
+          "agents.>"
+          "sandbox.>"
+          "security.>"
+          "audit.>"
+          "deployment.>"
+          "observability.>"
+          "finops.>"
+          "tenancy.>"
+          "memory.>"
+          "realtime.>"
+        ]
+
+        subscribe = [
+          "orchestration.>"
+          "agents.>"
+          "sandbox.>"
+          "security.>"
+          "audit.>"
+          "deployment.>"
+          "observability.>"
+          "finops.>"
+          "tenancy.>"
+          "memory.>"
+          "realtime.>"
+        ]
+      }
+    }
+
+    ############################################################################
+    # ACCOUNTS
+    ############################################################################
+
+    accounts {
+      AUTOCTO {
+        jetstream: enabled
+
+        users = [
+          {
+            user: orchestration-engine
+            password: ${ORCHESTRATION_ENGINE_PASSWORD}
+          },
+          {
+            user: workflow-engine
+            password: ${WORKFLOW_ENGINE_PASSWORD}
+          },
+          {
+            user: ai-router
+            password: ${AI_ROUTER_PASSWORD}
+          },
+          {
+            user: sandbox-runtime
+            password: ${SANDBOX_RUNTIME_PASSWORD}
+          },
+          {
+            user: audit-service
+            password: ${AUDIT_SERVICE_PASSWORD}
+          },
+          {
+            user: security-service
+            password: ${SECURITY_SERVICE_PASSWORD}
+          },
+          {
+            user: deployment-service
+            password: ${DEPLOYMENT_SERVICE_PASSWORD}
+          },
+          {
+            user: observability-service
+            password: ${OBSERVABILITY_SERVICE_PASSWORD}
+          }
+        ]
+
+        exports = [
+          {
+            stream: "audit.>"
+          },
+          {
+            stream: "security.>"
+          },
+          {
+            service: "orchestration.>"
+          }
+        ]
+      }
+    }
+
+    ############################################################################
+    # JETSTREAM
+    ############################################################################
+
+    jetstream {
+      store_dir: /data/jetstream
+
+      max_memory_store: 16Gb
+      max_file_store: 2Tb
+
+      sync_interval: "2m"
+
+      domain: autocto
+
+      request_queue_limit: 50000
+    }
+
+    ############################################################################
+    # SYSTEM ACCOUNT
+    ############################################################################
+
+    system_account: AUTOCTO
+
+    ############################################################################
+    # MONITORING
+    ############################################################################
+
+    lame_duck_duration: "30s"
+
+    lame_duck_grace_period: "10s"
+
+    connect_error_reports: 5
+    reconnect_error_reports: 5
+
+    max_connections: 250000
+
+    max_control_line: 4096
+
+    max_payload: 8388608
+
+    max_pending: 134217728
+
+    max_subscriptions: 0
+
+    ping_interval: "2m"
+    ping_max: 3
+
+    write_deadline: "10s"
+
+    ############################################################################
+    # OBSERVABILITY
+    ############################################################################
+
+    mqtt {
+      ack_wait: "30s"
+    }
+
+    profiler {
+      port: 65432
+    }
+
+---
+apiVersion: jetstream.nats.io/v1beta2
+kind: Stream
+metadata:
+  name: orchestration-stream
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: nats
+    app.kubernetes.io/component: orchestration-stream
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+spec:
+  name: ORCHESTRATION
+
+  subjects:
+    - orchestration.>
+    - agents.execution.>
+
+  retention: limits
+
+  maxConsumers: 200
+
+  maxMsgs: 50000000
+
+  maxBytes: 500Gi
+
+  maxAge: 168h
+
+  storage: file
+
+  replicas: 3
+
+  discard: old
+
+  duplicateWindow: 2m
+
+  allowRollup: false
+
+  denyDelete: true
+  denyPurge: true
+
+  sealed: false
+
+  compression: s2
+
+  noAck: false
+
+---
+apiVersion: jetstream.nats.io/v1beta2
+kind: Stream
+metadata:
+  name: audit-stream
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: nats
+    app.kubernetes.io/component: audit-stream
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    compliance.autocto.ai/classification: immutable-audit
+
+spec:
+  name: AUDIT
+
+  subjects:
+    - audit.>
+    - compliance.>
+
+  retention: limits
+
+  maxConsumers: 100
+
+  maxMsgs: -1
+
+  maxBytes: 2Ti
+
+  maxAge: 8760h
+
+  storage: file
+
+  replicas: 3
+
+  discard: old
+
+  duplicateWindow: 5m
+
+  denyDelete: true
+  denyPurge: true
+
+  sealed: true
+
+  compression: s2
+
+  noAck: false
+
+---
+apiVersion: jetstream.nats.io/v1beta2
+kind: Stream
+metadata:
+  name: security-stream
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: nats
+    app.kubernetes.io/component: security-stream
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    compliance.autocto.ai/classification: security-critical
+
+spec:
+  name: SECURITY
+
+  subjects:
+    - security.>
+    - sandbox.runtime.security
+
+  retention: limits
+
+  maxConsumers: 100
+
+  maxMsgs: 100000000
+
+  maxBytes: 1Ti
+
+  maxAge: 4380h
+
+  storage: file
+
+  replicas: 3
+
+  discard: old
+
+  duplicateWindow: 5m
+
+  denyDelete: true
+  denyPurge: true
+
+  sealed: false
+
+  compression: s2
+
+  noAck: false
+
+---
+apiVersion: jetstream.nats.io/v1beta2
+kind: Stream
+metadata:
+  name: observability-stream
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: nats
+    app.kubernetes.io/component: observability-stream
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+    observability.autocto.ai/telemetry-stream: enabled
+
+spec:
+  name: OBSERVABILITY
+
+  subjects:
+    - observability.>
+    - telemetry.>
+    - traces.>
+
+  retention: limits
+
+  maxConsumers: 500
+
+  maxMsgs: 500000000
+
+  maxBytes: 2Ti
+
+  maxAge: 168h
+
+  storage: file
+
+  replicas: 3
+
+  discard: old
+
+  duplicateWindow: 1m
+
+  denyDelete: false
+  denyPurge: false
+
+  sealed: false
+
+  compression: s2
+
+  noAck: true
+
+---
+apiVersion: jetstream.nats.io/v1beta2
+kind: Stream
+metadata:
+  name: realtime-stream
+
+  namespace: autocto
+
+  labels:
+    app.kubernetes.io/name: nats
+    app.kubernetes.io/component: realtime-stream
+    app.kubernetes.io/part-of: autocto
+
+    platform.autocto.ai/runtime: deterministic-orchestration
+    platform.autocto.ai/governance: audit-safe
+
+spec:
+  name: REALTIME
+
+  subjects:
+    - realtime.>
+    - websocket.>
+
+  retention: interest
+
+  maxConsumers: 1000
+
+  maxMsgs: 100000000
+
+  maxBytes: 500Gi
+
+  maxAge: 24h
+
+  storage: memory
+
+  replicas: 3
+
+  discard: old
+
+  duplicateWindow: 30s
+
+  denyDelete: false
+  denyPurge: false
+
+  sealed: false
+
+  compression: none
+
+  noAck: true

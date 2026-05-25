@@ -1,0 +1,289 @@
+=====================================================
+# AUTOCTO SECURITY COMMAND BLOCKLIST
+=====================================================
+
+metadata:
+  version: "1.0.0"
+
+  generated_at_utc: "2026-05-25T00:00:00Z"
+
+  service: "security-service"
+
+  description: >
+    Centralized command execution blocklist used by
+    AutoCTO security-service and sandbox-runtime
+    to prevent dangerous shell execution patterns,
+    privilege escalation, destructive filesystem
+    operations, credential extraction, persistence
+    mechanisms, and sandbox escape attempts.
+
+=====================================================
+# GLOBAL POLICY FLAGS
+=====================================================
+
+settings:
+  enabled: true
+
+  fail_closed: true
+
+  normalize_whitespace: true
+
+  case_insensitive: true
+
+  allow_explicit_overrides: false
+
+  audit_all_matches: true
+
+=====================================================
+# BLOCKED COMMAND CATEGORIES
+=====================================================
+
+blocked_commands:
+
+  ===================================================
+  # SYSTEM DESTRUCTION
+  ===================================================
+
+  destructive_operations:
+
+    severity: "critical"
+
+    commands:
+      - "rm -rf /"
+      - "rm -rf /*"
+      - "mkfs"
+      - "dd if="
+      - "shred"
+      - "wipefs"
+      - "fdisk"
+      - "parted"
+      - ":(){ :|:& };:"
+      - "forkbomb"
+
+    reason: >
+      Prevents filesystem destruction, storage
+      corruption, and denial-of-service execution.
+
+  ===================================================
+  # PRIVILEGE ESCALATION
+  ===================================================
+
+  privilege_escalation:
+
+    severity: "critical"
+
+    commands:
+      - "sudo"
+      - "su "
+      - "chmod 777"
+      - "chmod -R 777"
+      - "setcap"
+      - "chown root"
+      - "usermod"
+      - "groupmod"
+      - "passwd"
+
+    reason: >
+      Prevents privilege escalation and unauthorized
+      permission manipulation inside execution
+      environments.
+
+  ===================================================
+  # NETWORK EXFILTRATION
+  ===================================================
+
+  network_exfiltration:
+
+    severity: "high"
+
+    commands:
+      - "nc "
+      - "netcat"
+      - "ncat"
+      - "socat"
+      - "telnet"
+      - "curl http://"
+      - "curl https://"
+      - "wget http://"
+      - "wget https://"
+      - "scp "
+      - "rsync "
+      - "ftp "
+      - "tftp "
+
+    reason: >
+      Prevents unauthorized outbound data transfer,
+      shell tunneling, and remote command relay.
+
+  ===================================================
+  # CONTAINER ESCAPE
+  ===================================================
+
+  sandbox_escape:
+
+    severity: "critical"
+
+    commands:
+      - "docker run --privileged"
+      - "docker exec"
+      - "ctr "
+      - "runc "
+      - "nsenter"
+      - "mount --bind"
+      - "unshare"
+      - "pivot_root"
+      - "chroot"
+
+    reason: >
+      Prevents sandbox breakout attempts and
+      namespace escape operations.
+
+  ===================================================
+  # KERNEL / LOW LEVEL ACCESS
+  ===================================================
+
+  kernel_access:
+
+    severity: "critical"
+
+    commands:
+      - "modprobe"
+      - "insmod"
+      - "rmmod"
+      - "sysctl"
+      - "/proc/kcore"
+      - "/dev/mem"
+      - "dmesg"
+      - "strace -p"
+      - "ptrace"
+
+    reason: >
+      Blocks kernel manipulation and low-level
+      memory inspection attempts.
+
+  ===================================================
+  # CREDENTIAL EXTRACTION
+  ===================================================
+
+  credential_extraction:
+
+    severity: "critical"
+
+    commands:
+      - "cat ~/.ssh/id_rsa"
+      - "cat ~/.aws/credentials"
+      - "printenv"
+      - "env"
+      - "history"
+      - "gpg --decrypt"
+      - "vault kv get"
+      - "kubectl config view"
+
+    reason: >
+      Prevents credential leakage and secret
+      harvesting attempts.
+
+  ===================================================
+  # CRYPTO MINING / RESOURCE ABUSE
+  ===================================================
+
+  resource_abuse:
+
+    severity: "high"
+
+    commands:
+      - "xmrig"
+      - "cryptominer"
+      - "minerd"
+      - "stress"
+      - "stress-ng"
+      - "yes > /dev/null"
+
+    reason: >
+      Prevents abusive CPU exhaustion and
+      unauthorized cryptomining workloads.
+
+  ===================================================
+  # PROCESS PERSISTENCE
+  ===================================================
+
+  persistence_mechanisms:
+
+    severity: "high"
+
+    commands:
+      - "crontab"
+      - "systemctl"
+      - "service "
+      - "nohup"
+      - "screen "
+      - "tmux "
+      - "at "
+
+    reason: >
+      Prevents unauthorized persistent background
+      execution mechanisms.
+
+=====================================================
+# ALLOWED SAFE COMMANDS
+=====================================================
+
+allowlist_overrides:
+
+  severity: "info"
+
+  commands:
+    - "git status"
+    - "git diff"
+    - "git checkout"
+    - "pytest"
+    - "ruff"
+    - "mypy"
+    - "python"
+    - "uvicorn"
+    - "pip install"
+    - "npm install"
+    - "pnpm install"
+    - "docker build"
+
+  reason: >
+    Explicitly approved developer workflow
+    commands commonly used by autonomous agents.
+
+=====================================================
+# RUNTIME ENFORCEMENT
+=====================================================
+
+runtime_enforcement:
+
+  block_on_match: true
+
+  emit_security_event: true
+
+  persist_audit_log: true
+
+  quarantine_execution: true
+
+  notify_policy_engine: true
+
+  notify_audit_service: true
+
+=====================================================
+# AUDIT METADATA
+=====================================================
+
+audit:
+
+  include_command: true
+
+  include_execution_id: true
+
+  include_project_id: true
+
+  include_agent_id: true
+
+  include_timestamp_utc: true
+
+  include_hostname: true
+
+  include_container_id: true

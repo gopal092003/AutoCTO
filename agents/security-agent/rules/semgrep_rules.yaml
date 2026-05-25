@@ -1,0 +1,367 @@
+rules:
+
+  - id: autocto-no-eval
+    message: >
+      Dynamic runtime execution using eval is prohibited.
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern: eval($X)
+    metadata:
+      category: security
+      risk: critical
+      cwe: "CWE-95"
+      remediation: >
+        Replace dynamic runtime execution with deterministic logic.
+
+  - id: autocto-no-function-constructor
+    message: >
+      Dynamic Function constructor execution is prohibited.
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern: new Function(...)
+    metadata:
+      category: security
+      risk: critical
+      cwe: "CWE-95"
+      remediation: >
+        Remove dynamic runtime code generation.
+
+  - id: autocto-no-child-process-exec
+    message: >
+      Unsafe shell execution detected.
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: exec($CMD)
+          - pattern: execSync($CMD)
+          - pattern: spawn($CMD, ...)
+          - pattern: spawnSync($CMD, ...)
+    metadata:
+      category: security
+      risk: critical
+      cwe: "CWE-78"
+      remediation: >
+        Restrict execution to validated deterministic subprocess boundaries.
+
+  - id: autocto-no-path-traversal
+    message: >
+      Potential path traversal detected.
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+      - python
+    patterns:
+      - pattern-regex: '\.\./'
+    metadata:
+      category: security
+      risk: high
+      cwe: "CWE-22"
+      remediation: >
+        Normalize and validate filesystem paths before use.
+
+  - id: autocto-no-hardcoded-secret
+    message: >
+      Potential hardcoded secret detected.
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+      - python
+      - yaml
+      - json
+    patterns:
+      - pattern-regex: '(?i)(api[_-]?key|secret|token|password)\s*[:=]\s*["''][A-Za-z0-9_\-]{12,}["'']'
+    metadata:
+      category: secrets
+      risk: critical
+      cwe: "CWE-798"
+      remediation: >
+        Remove hardcoded credentials and use secure secret management.
+
+  - id: autocto-no-private-key
+    message: >
+      Private key material detected.
+    severity: ERROR
+    languages:
+      - generic
+    patterns:
+      - pattern-regex: 'BEGIN (RSA|DSA|EC|OPENSSH|PRIVATE) KEY'
+    metadata:
+      category: secrets
+      risk: critical
+      cwe: "CWE-321"
+      remediation: >
+        Remove private key material from source-controlled artifacts.
+
+  - id: autocto-no-dangerouslysetinnerhtml
+    message: >
+      Unsafe HTML rendering detected.
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern: |
+          <$X dangerouslySetInnerHTML={{ __html: $Y }} />
+    metadata:
+      category: frontend-security
+      risk: high
+      cwe: "CWE-79"
+      remediation: >
+        Sanitize untrusted content before rendering.
+
+  - id: autocto-no-unsafe-subprocess-python
+    message: >
+      Unsafe subprocess execution detected.
+    severity: ERROR
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: subprocess.run($CMD, shell=True, ...)
+          - pattern: subprocess.Popen($CMD, shell=True, ...)
+          - pattern: os.system($CMD)
+    metadata:
+      category: security
+      risk: critical
+      cwe: "CWE-78"
+      remediation: >
+        Avoid shell=True and validate deterministic subprocess boundaries.
+
+  - id: autocto-no-yaml-load
+    message: >
+      Unsafe YAML deserialization detected.
+    severity: ERROR
+    languages:
+      - python
+    patterns:
+      - pattern: yaml.load(...)
+    metadata:
+      category: security
+      risk: high
+      cwe: "CWE-502"
+      remediation: >
+        Replace yaml.load with yaml.safe_load.
+
+  - id: autocto-no-md5
+    message: >
+      Weak cryptographic hash usage detected.
+    severity: WARNING
+    languages:
+      - javascript
+      - typescript
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.md5(...)
+          - pattern: crypto.createHash("md5")
+    metadata:
+      category: cryptography
+      risk: medium
+      cwe: "CWE-327"
+      remediation: >
+        Use SHA-256 or stronger cryptographic hashing algorithms.
+
+  - id: autocto-no-http
+    message: >
+      Insecure HTTP transport detected.
+    severity: WARNING
+    languages:
+      - javascript
+      - typescript
+      - python
+    patterns:
+      - pattern-regex: 'http://'
+    metadata:
+      category: transport-security
+      risk: medium
+      cwe: "CWE-319"
+      remediation: >
+        Enforce HTTPS for all external communication.
+
+  - id: autocto-no-console-sensitive-data
+    message: >
+      Potential sensitive operational logging detected.
+    severity: WARNING
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: console.log($DATA)
+          - pattern: console.error($DATA)
+    metadata:
+      category: observability
+      risk: medium
+      remediation: >
+        Avoid logging sensitive operational or credential data.
+
+  - id: autocto-no-open-permissions
+    message: >
+      Unsafe filesystem permissions detected.
+    severity: ERROR
+    languages:
+      - python
+      - javascript
+      - typescript
+    patterns:
+      - pattern-regex: '0o777|0777'
+    metadata:
+      category: filesystem-security
+      risk: high
+      cwe: "CWE-732"
+      remediation: >
+        Restrict permissions to least-privilege access patterns.
+
+  - id: autocto-no-unsafe-fetch
+    message: >
+      Unvalidated external fetch detected.
+    severity: WARNING
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern: fetch($URL)
+    metadata:
+      category: network-security
+      risk: medium
+      remediation: >
+        Validate destination trust boundaries before external requests.
+
+  - id: autocto-no-wildcard-cors
+    message: >
+      Wildcard CORS configuration detected.
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+      - python
+    patterns:
+      - pattern-regex: 'Access-Control-Allow-Origin.*\*'
+    metadata:
+      category: api-security
+      risk: high
+      cwe: "CWE-942"
+      remediation: >
+        Restrict CORS origins to explicitly trusted domains.
+
+  - id: autocto-no-debug-enabled
+    message: >
+      Debug mode enabled in production-sensitive code.
+    severity: WARNING
+    languages:
+      - python
+      - javascript
+      - typescript
+    patterns:
+      - pattern-regex: '(debug\s*=\s*true|DEBUG\s*=\s*True)'
+    metadata:
+      category: operational-security
+      risk: medium
+      remediation: >
+        Disable debug execution in production environments.
+
+  - id: autocto-no-untrusted-pickle
+    message: >
+      Unsafe pickle deserialization detected.
+    severity: ERROR
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: pickle.load(...)
+          - pattern: pickle.loads(...)
+    metadata:
+      category: deserialization
+      risk: critical
+      cwe: "CWE-502"
+      remediation: >
+        Avoid unsafe pickle deserialization from untrusted sources.
+
+  - id: autocto-no-github-action-floating-version
+    message: >
+      Floating GitHub Action version detected.
+    severity: WARNING
+    languages:
+      - yaml
+    patterns:
+      - pattern-regex: 'uses: .*@main|uses: .*@master|uses: .*@latest'
+    metadata:
+      category: ci-cd-security
+      risk: medium
+      remediation: >
+        Pin GitHub Actions to immutable release versions or commit SHAs.
+
+  - id: autocto-no-docker-latest-tag
+    message: >
+      Unpinned Docker image tag detected.
+    severity: WARNING
+    languages:
+      - dockerfile
+      - generic
+    patterns:
+      - pattern-regex: 'FROM .*:latest'
+    metadata:
+      category: container-security
+      risk: medium
+      remediation: >
+        Pin Docker images to immutable deterministic versions.
+
+  - id: autocto-no-privileged-container
+    message: >
+      Privileged container configuration detected.
+    severity: ERROR
+    languages:
+      - yaml
+      - json
+    patterns:
+      - pattern-regex: 'privileged:\s*true'
+    metadata:
+      category: container-security
+      risk: critical
+      remediation: >
+        Remove privileged container execution unless explicitly justified.
+
+  - id: autocto-no-unsafe-random
+    message: >
+      Non-cryptographic randomness used in security-sensitive context.
+    severity: WARNING
+    languages:
+      - javascript
+      - typescript
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: Math.random()
+          - pattern: random.random()
+    metadata:
+      category: cryptography
+      risk: medium
+      remediation: >
+        Use cryptographically secure randomness primitives.
+
+  - id: autocto-no-cross-tenant-reference
+    message: >
+      Potential unsafe cross-tenant reference detected.
+    severity: ERROR
+    languages:
+      - javascript
+      - typescript
+      - python
+    patterns:
+      - pattern-regex: '(tenantId\s*!=|crossTenant|sharedTenant)'
+    metadata:
+      category: tenant-isolation
+      risk: critical
+      remediation: >
+        Preserve strict tenant isolation boundaries and validate access controls.
