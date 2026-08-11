@@ -1,0 +1,413 @@
+@import "tailwindcss";
+@import "../styles/animations.css";
+
+:root {
+  /* ---------- LIGHT THEME ---------- */
+
+  --bg: #fef6f0;
+
+  --surface: #ffffff;
+  --surface2: #fdf0e8;
+
+  --accent: #f4522a;
+  --accent2: #ff8c6b;
+  --accent3: #ffd4c2;
+
+  --text: #1a0a04;
+  --text2: #2d1206;
+  --muted: #9a7060;
+
+  --border: #f0d0c0;
+  --border2: rgba(244,82,42,.2);
+
+  --shadow: rgba(244,82,42,.15);
+
+  --nav-bg: rgba(254,246,240,.92);
+
+  --glow: rgba(244,82,42,.3);
+
+  --hero-grad:
+    radial-gradient(
+      ellipse at 70% 50%,
+      rgba(244,82,42,.12),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse at 10% 80%,
+      rgba(255,180,120,.15),
+      transparent 50%
+    );
+
+  --font: "Bricolage Grotesque", sans-serif;
+
+  --btn-radius:100px;
+}
+
+/* ===========================
+      MIDNIGHT GOLD THEME
+=========================== */
+
+[data-theme="dark"] {
+
+  /* Background */
+
+  --bg: #0d1117;
+
+  /* Cards */
+
+  --surface: #141a22;
+  --surface2: #1b232d;
+
+  /* Gold Accent */
+
+  --accent: #d4af37;
+  --accent2: #f3cf63;
+  --accent3: #5f4b12;
+
+  /* Text */
+
+  --text: #f7f5ee;
+  --text2: #d8d3c5;
+  --muted: #9ea7b5;
+
+  /* Borders */
+
+  --border: #2b3442;
+  --border2: rgba(212,175,55,.25);
+
+  /* Shadows */
+
+  --shadow: rgba(0,0,0,.45);
+
+  /* Navbar */
+
+  --nav-bg: rgba(13,17,23,.82);
+
+  /* Glow */
+
+  --glow: rgba(212,175,55,.35);
+
+  /* Background Glow */
+
+  --hero-grad:
+    radial-gradient(
+      ellipse at 70% 40%,
+      rgba(212,175,55,.10),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse at 20% 80%,
+      rgba(255,214,102,.08),
+      transparent 55%
+    );
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html{
+    scroll-behavior:smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+
+  overflow-x: hidden;
+  position: relative;
+}
+
+body::before {
+  content: "";
+
+  position: fixed;
+  inset: 0;
+
+  background:
+    radial-gradient(
+      ellipse at 70% 45%,
+      rgba(244,82,42,.12),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse at 15% 85%,
+      rgba(255,180,120,.15),
+      transparent 50%
+    );
+
+  pointer-events: none;
+  z-index: -3;
+}
+
+body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+
+    background:
+      linear-gradient(
+        to bottom,
+        rgba(255,255,255,.03),
+        transparent 35%,
+        transparent 70%,
+        rgba(255,255,255,.02)
+      );
+
+    pointer-events:none;
+    z-index:-2;
+}
+
+[data-theme="dark"] body::after{
+    background:
+      linear-gradient(
+        to bottom,
+        rgba(255,255,255,.015),
+        transparent 35%,
+        transparent 70%,
+        rgba(0,0,0,.25)
+      );
+}
+
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+
+  z-index: 500;
+
+  height: 66px;
+
+  padding: 0 52px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  background: var(--nav-bg);
+
+  backdrop-filter: blur(20px);
+
+  border-bottom: 1px solid var(--border);
+
+  transition: 0.5s;
+}
+
+.logo {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -1px;
+
+  text-decoration: none;
+
+  color: var(--text);
+}
+
+.logo em {
+  color: var(--accent);
+  font-style: normal;
+}
+
+.nav-center {
+  display: flex;
+  gap: 32px;
+}
+
+.nav-link {
+  text-decoration: none;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  color: var(--muted);
+
+  transition: .2s;
+}
+
+.nav-link:hover {
+  color: var(--accent);
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.theme-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--card); /* or var(--surface) */
+  color: var(--text);       /* icon color */
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.theme-btn:hover {
+  transform: rotate(20deg);
+  border-color: var(--accent);
+}
+
+.btn-ghost {
+  padding: 8px 22px;
+
+  border-radius: var(--btn-radius);
+
+  border: 1.5px solid var(--border);
+
+  background: transparent;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition: .2s;
+}
+
+.btn-ghost:hover {
+  color: var(--accent);
+
+  border-color: var(--accent);
+}
+
+.btn-primary {
+  padding: 9px 24px;
+
+  border: none;
+
+  border-radius: var(--btn-radius);
+
+  background: var(--accent);
+
+  color: white;
+
+  font-size: 13px;
+  font-weight: 800;
+
+  cursor: pointer;
+
+  transition: .25s;
+
+  box-shadow: 0 4px 20px var(--glow);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+
+  box-shadow: 0 8px 28px var(--glow);
+}
+
+@media (max-width:768px) {
+  .navbar {
+    padding: 0 20px;
+  }
+
+  .nav-center {
+    display: none;
+  }
+
+  .btn-ghost {
+    display: none;
+  }
+}
+
+/* Hide default cursor */
+
+html,
+body,
+a,
+button,
+input,
+textarea,
+select {
+  cursor: none;
+}
+
+/* Center Dot */
+
+.cursor-dot {
+  position: fixed;
+  left: -4px;
+  top: -4px;
+
+  width: 8px;
+  height: 8px;
+
+  border-radius: 999px;
+
+  background: var(--accent);
+
+  pointer-events: none;
+  z-index: 99999;
+
+  transition:
+    background .3s ease,
+    transform .15s ease;
+}
+
+/* Outer Ring */
+
+.cursor-ring {
+  position: fixed;
+  left: -20px;
+  top: -20px;
+
+  width: 40px;
+  height: 40px;
+
+  border-radius: 999px;
+
+  border: 1.5px solid var(--accent);
+
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+
+  pointer-events: none;
+  z-index: 99998;
+
+  transition:
+    width .25s ease,
+    height .25s ease,
+    border-color .3s ease,
+    background .3s ease;
+}
+
+/* Hover */
+
+.cursor-hover {
+  width: 60px;
+  height: 60px;
+
+  border-color: var(--accent);
+
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* Click */
+
+.cursor-click {
+  transform: scale(.8);
+}
+
+/* Hide on touch devices */
+
+@media (pointer: coarse) {
+  .cursor-dot,
+  .cursor-ring {
+    display: none;
+  }
+
+  html,
+  body,
+  a,
+  button {
+    cursor: auto;
+  }
+}
